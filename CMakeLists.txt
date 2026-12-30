@@ -8,6 +8,20 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+# Japanese UI patch: JUCE's String(const char*) treats literals as ASCII, which garbles
+# UTF-8 Japanese text. Make it interpret narrow strings as UTF-8 instead.
+set(_hydra_juce_string_cpp "${CMAKE_SOURCE_DIR}/external/JUCE/modules/juce_core/text/juce_String.cpp")
+if(EXISTS "${_hydra_juce_string_cpp}")
+    file(READ "${_hydra_juce_string_cpp}" _hydra_juce_string_src)
+    string(REPLACE "createFromCharPointer (CharPointer_ASCII (t))"
+                   "createFromCharPointer (CharPointer_UTF8 (t))"
+                   _hydra_juce_string_src "${_hydra_juce_string_src}")
+    string(REPLACE "createFromCharPointer (CharPointer_ASCII (t), maxChars)"
+                   "createFromCharPointer (CharPointer_UTF8 (t), maxChars)"
+                   _hydra_juce_string_src "${_hydra_juce_string_src}")
+    file(WRITE "${_hydra_juce_string_cpp}" "${_hydra_juce_string_src}")
+endif()
+
 add_subdirectory(external/JUCE)
 
 # HYDRA_FAST: quick rebuilds while iterating (build.ps1 -Fast). Same optimisation per file, but no link-time
