@@ -11,7 +11,7 @@ namespace hydra
          network, updates) -> "Take the tour?"
          Voicemeeter: pick the XML, import, then "See what's different?" (short tour)
          Hydra settings: load a file or a backup, done (no tour)
-    Every choice is applied right away to the running mixer. "Skip setup" keeps the defaults. When done,
+    Every choice is applied right away to the running mixer. "セットアップをスキップ" keeps the defaults. When done,
     onDone says whether (and which) tour to start; prefs.setupDone is set by the caller. */
 class WelcomeWizard final : public juce::Component
 {
@@ -59,8 +59,8 @@ private:
     std::vector<Page> history;
     std::unique_ptr<PageBase> content;
     juce::Rectangle<int> card;
-    dialog::ActionButton backBtn { { "Back" }, theme::accentIn }, nextBtn { { "Continue", dialog::Button::Role::primary }, theme::accentIn },
-                         skipBtn { { "Skip setup" }, theme::accentIn };
+    dialog::ActionButton backBtn { { "戻る" }, theme::accentIn }, nextBtn { { "続ける", dialog::Button::Role::primary }, theme::accentIn },
+                         skipBtn { { "セットアップをスキップ" }, theme::accentIn };
     juce::StringArray vmReport;   // shown after the Voicemeeter import
 };
 
@@ -95,11 +95,11 @@ private:
     void startUninstall();
 
     Mode mode;
-    juce::ToggleButton startMenu { "Start menu entry" }, desktop { "Desktop shortcut" },
-                       firewall { "Allow Hydra Link and phone control in the Windows Firewall (one administrator prompt)" },
-                       launch { "Start Hydra Mixer afterwards" }, keepSettings { "Keep my settings (mixer, measurements, corrections)" };
-    dialog::ActionButton primary { { "Install", dialog::Button::Role::primary }, theme::accentIn },
-                         secondary { { "Run without installing" }, theme::accentIn };
+    juce::ToggleButton startMenu { "スタートメニューに登録" }, desktop { "デスクトップにショートカットを作成" },
+                       firewall { "WindowsファイアウォールでHydra Linkとスマホ操作を許可する（管理者確認が1回）" },
+                       launch { "終了後にHydra Mixerを起動" }, keepSettings { "設定を保持する（ミキサー、測定、補正）" };
+    dialog::ActionButton primary { { "インストール", dialog::Button::Role::primary }, theme::accentIn },
+                         secondary { { "インストールせずに実行" }, theme::accentIn };
     juce::String title, text, status;
     std::atomic<int> state { 0 };   // 0 idle, 1 working, 2 done, 3 failed
     juce::String error;

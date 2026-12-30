@@ -239,13 +239,13 @@ DevicePicker::DevicePicker (UiContext& c, int ch)
 
     addAndMakeVisible (hint);
 
-    refresh.setTooltip ("Look for new devices and apps");
+    refresh.setTooltip ("新しいデバイスとアプリを探す");
     refresh.onClick = [this] { refreshDevices(); refreshApps(); };
     done.onClick = [this] { if (onClose) onClose(); };
     addAndMakeVisible (refresh);
     addAndMakeVisible (done);
-    showAll.setTooltip ("Off: only devices that fit this channel (hardware outputs: hardware, virtual outputs: software; "
-                        "Hydra's own cables not among the Windows devices). On: every device (virtual outputs never list hardware).");
+    showAll.setTooltip ("オフ: このチャンネルに合うデバイスのみ（ハードウェア出力にはハードウェア、仮想出力にはソフトウェア。"
+                        "Hydra独自のケーブルはWindowsデバイスの中には表示されません）。オン: すべてのデバイス（仮想出力にハードウェアは表示されません）。");
     showAll.setToggleState (ctx.session != nullptr && ctx.session->prefs.pickerShowAll, juce::dontSendNotification);
     showAll.onClick = [this]
     {
@@ -274,7 +274,7 @@ DevicePicker::DevicePicker (UiContext& c, int ch)
         if (found) break;
     }
     if (shown.kind == IoTarget::Kind::None && categories.size() > 1)
-        startCat = 1;   // nothing chosen yet: start at the hardware, not at "None"
+        startCat = 1;   // nothing chosen yet: start at the hardware, not at "なし"
     selectCategory (startCat);
     if (startDev >= 0) selectDevice (startDev);
     refreshApps();
@@ -316,7 +316,7 @@ juce::String DevicePicker::windowTitle (const UiContext& c, int ch)
 {
     const bool in = ch < kMaxInputs;
     const auto& name = in ? c.engine.inputs[(size_t) ch].name : c.engine.buses[(size_t) (ch - kMaxInputs)].name;
-    return "Hydra Mixer - " + juce::String (in ? "Input " : "Output ") + channelCode (ch) + (name.isNotEmpty() ? "  " + name : juce::String());
+    return "Hydra Mixer - " + juce::String (in ? "入力 " : "出力 ") + channelCode (ch) + (name.isNotEmpty() ? "  " + name : juce::String());
 }
 
 IoTarget DevicePicker::current() const
@@ -366,7 +366,7 @@ void DevicePicker::buildModel()
     {
         IoTarget m1 = stream; m1.mono = true;
         IoTarget m2 = m1; m2.channel = 1;
-        return std::vector<Option> { { "Stereo 1/2", {}, stream }, { "Mono 1", "left channel", m1 }, { "Mono 2", "right channel", m2 } };
+        return std::vector<Option> { { "ステレオ 1/2", {}, stream }, { "モノラル 1", "左チャンネル", m1 }, { "モノラル 2", "右チャンネル", m2 } };
     };
     // A category or device that does not fit stays listed while this channel uses it (nothing vanishes).
     auto keep = [&] (bool fits, const Category& cat)
@@ -381,21 +381,21 @@ void DevicePicker::buildModel()
         for (int c = 0; c + 1 < names.size(); c += 2)
         {
             IoTarget t = base; t.channel = c; t.mono = false;
-            out.push_back ({ "Stereo " + juce::String (c + 1) + "/" + juce::String (c + 2), names[c] + " + " + names[c + 1], t });
+            out.push_back ({ "ステレオ " + juce::String (c + 1) + "/" + juce::String (c + 2), names[c] + " + " + names[c + 1], t });
         }
         for (int c = 0; c < names.size(); ++c)
         {
             IoTarget t = base; t.channel = c; t.mono = true;
-            out.push_back ({ "Mono " + juce::String (c + 1), names[c], t });
+            out.push_back ({ "モノラル " + juce::String (c + 1), names[c], t });
         }
         return out;
     };
 
     {
         Category none;
-        none.name = "None";
+        none.name = "なし";
         none.isNone = true;
-        none.hint = isInput ? "The strip receives nothing." : "The bus is mixed but not sent to any device.";
+        none.hint = isInput ? "このストリップは何も受信しません。" : "このバスはミックスされますが、どのデバイスにも送信されません。";
         categories.push_back (std::move (none));
     }
 
@@ -403,18 +403,18 @@ void DevicePicker::buildModel()
     if (auto* dev = engine.getMasterDevice())
     {
         Category cat;
-        cat.section = "Hardware";
-        cat.name = "Master: " + dev->getName();
-        cat.hint = "Channels of the master device (" + dev->getTypeName() + ") run directly on its clock: no extra buffer, "
-                   "the lowest latency Hydra has.";
+        cat.section = "ハードウェア";
+        cat.name = "マスター: " + dev->getName();
+        cat.hint = "マスターデバイス（" + dev->getTypeName() + "）のチャンネルは、そのクロックで直接動作します。追加のバッファはなく、"
+                   "Hydraで最も低いレイテンシです。";
         Device d;
         d.name = dev->getName();
-        d.detail = dev->getTypeName() + " - master clock";
+        d.detail = dev->getTypeName() + " - マスタークロック";
         d.stream.kind = IoTarget::Kind::Master;
         const auto names = isInput ? engine.getMasterInputNames() : engine.getMasterOutputNames();
         d.options = channelOptions (names, d.stream);
         if (names.isEmpty() && isInput)
-            d.options.push_back ({ "(no inputs)", "Choose an ASIO driver as master for direct inputs (Settings > Audio Engine)", {}, false });
+            d.options.push_back ({ "（入力なし）", "直接入力には、ASIOドライバーをマスターに選択してください（設定 > オーディオエンジン）", {}, false });
         cat.devices.push_back (std::move (d));
         add (std::move (cat), wantHardware);
     }
@@ -422,15 +422,15 @@ void DevicePicker::buildModel()
     if (const auto drivers = engine.getSecondaryAsioDrivers(); ! drivers.isEmpty())
     {
         Category cat;
-        cat.section = "Hardware";
-        cat.name = "Other ASIO Devices";
-        cat.hint = "Another interface with its own clock, synchronised to the master (small clock-sync buffer). "
-                   "All channels of one interface stay sample-accurate to each other.";
+        cat.section = "ハードウェア";
+        cat.name = "その他のASIOデバイス";
+        cat.hint = "独自のクロックを持つ別のインターフェースで、マスターに同期します（小さなクロック同期バッファを使用）。"
+                   "1台のインターフェースの全チャンネルは、互いにサンプル単位で正確に同期します。";
         for (auto& driver : drivers)
         {
             Device d;
             d.name = driver;
-            d.detail = "ASIO - synced to the master clock";
+            d.detail = "ASIO - マスタークロックに同期";
             d.stream.kind = IoTarget::Kind::Device; d.stream.typeName = kAsioTypeName; d.stream.deviceName = driver;
             d.lazyAsio = true; d.loaded = false;   // probing a driver loads it: only when it is opened here
             cat.devices.push_back (std::move (d));
@@ -441,12 +441,12 @@ void DevicePicker::buildModel()
     //--- Virtual cables (right after the hardware: the usual way to bring apps in / send to apps)
     {
         Category cat;
-        cat.section = "Virtual";
-        cat.name = "Virtual Cable";
-        cat.hint = isInput ? "Apps play into the cable, Hydra records its other end."
-                           : "Hydra plays into the cable, apps (Discord, OBS, ...) record its other end.";
-        cat.empty = "No virtual cable installed (VB-Cable, Virtual Audio Cable). See Settings > Virtual Cables.";
-        // Virtual Audio Cable with the direct connection: no list of cables. Choosing "Virtual Cable" gives the
+        cat.section = "仮想";
+        cat.name = "仮想ケーブル";
+        cat.hint = isInput ? "アプリがケーブルへ再生し、Hydraがもう一方の端を録音します。"
+                           : "Hydraがケーブルへ再生し、アプリ（Discord、OBSなど）がもう一方の端を録音します。";
+        cat.empty = "仮想ケーブル（VB-Cable、Virtual Audio Cable）がインストールされていません。設定 > 仮想ケーブルをご覧ください。";
+        // Virtual Audio Cable with the direct connection: no list of cables. Choosing "仮想ケーブル" gives the
         // channel a cable of its own (a free one, or one more), named "Hydra In 4" / "Hydra Out 1" in Windows;
         // only this channel's cable is shown. A cable no channel uses any more disappears from Windows.
         auto* vacs = ctx.session != nullptr ? ctx.session->vacCables : nullptr;
@@ -454,27 +454,27 @@ void DevicePicker::buildModel()
         if (vacListed)
         {
             cat.autoVac = true;
-            cat.hint = isInput ? "Hydra sets up a cable of its own for this input. Apps (games, browsers, Discord) play into it "
-                                 "under its name in Windows; nothing else to do."
-                               : "Hydra sets up a cable of its own for this output. Apps (Discord, OBS, ...) record from it "
-                                 "under its name in Windows; nothing else to do.";
+            cat.hint = isInput ? "Hydraがこの入力用に専用ケーブルを用意します。アプリ（ゲーム、ブラウザー、Discord）は、Windows上でその名前のケーブルへ再生します。"
+                                 "他にすることはありません。"
+                               : "Hydraがこの出力用に専用ケーブルを用意します。アプリ（Discord、OBSなど）は、Windows上でその名前のケーブルから録音します。"
+                                 "他にすることはありません。";
             if (const int k = vacs->cableOf (cur); k > 0)
             {
                 const auto other = vacs->endpointName (k, ! isInput);
                 const auto shortOther = other.upToLastOccurrenceOf (" (", false, false).trim();
                 Device d;
                 d.name = shortOther.isNotEmpty() ? shortOther : other;
-                d.detail = (isInput ? "apps play to \"" : "apps record from \"") + d.name + "\"";
+                d.detail = (isInput ? "アプリの再生先は \"" : "アプリの録音元は \"") + d.name + "\"";
                 d.stream = cur;
-                d.options = { { "Stereo", d.detail, d.stream } };
+                d.options = { { "ステレオ", d.detail, d.stream } };
                 cat.devices.push_back (std::move (d));
             }
             else
             {
                 Device d;
-                d.name = isInput ? "Add a virtual cable to this input" : "Add a virtual cable to this output";
-                d.detail = isInput ? "apps then play into \"" + DeviceNamer::cableNameFor (true, channel, ctx.engine.inputs[(size_t) channel].name) + "\""
-                                   : "apps then record from \"" + DeviceNamer::cableNameFor (false, channel - kMaxInputs,
+                d.name = isInput ? "この入力に仮想ケーブルを追加" : "この出力に仮想ケーブルを追加";
+                d.detail = isInput ? "選択後はアプリの再生先が \"" + DeviceNamer::cableNameFor (true, channel, ctx.engine.inputs[(size_t) channel].name) + "\""
+                                   : "選択後はアプリの録音元が \"" + DeviceNamer::cableNameFor (false, channel - kMaxInputs,
                                                                                               ctx.engine.buses[(size_t) (channel - kMaxInputs)].name) + "\"";
                 d.createVac = true;
                 cat.devices.push_back (std::move (d));
@@ -485,10 +485,10 @@ void DevicePicker::buildModel()
             if (vacListed && vac::isCableEndpoint (c.playbackName)) continue;   // listed above
             Device d;
             d.name = c.label;
-            d.detail = isInput ? "apps play to \"" + c.playbackName + "\"" : "apps record from \"" + c.recordingName + "\"";
+            d.detail = isInput ? "アプリの再生先は \"" + c.playbackName + "\"" : "アプリの録音元は \"" + c.recordingName + "\"";
             d.stream.kind = IoTarget::Kind::Device; d.stream.typeName = kLowLatency;
             d.stream.deviceName = isInput ? c.recordingName : c.playbackName;
-            d.options = { { "Stereo", d.detail, d.stream } };
+            d.options = { { "ステレオ", d.detail, d.stream } };
             cat.devices.push_back (std::move (d));
         }
         // Virtual Audio Cable without the direct connection: Hydra can still add a cable itself (driver restart).
@@ -496,9 +496,9 @@ void DevicePicker::buildModel()
             && vac->info().edition != "lite" && vac->info().numCables < 256)
         {
             Device d;
-            d.name = isInput ? "+ New input cable for this channel" : "+ New output cable for this channel";
-            d.detail = vac->freeCable() > 0 ? "takes a free cable and connects it here"
-                                            : "Virtual Audio Cable gets one more cable, connected here";
+            d.name = isInput ? "+ このチャンネル用の新しい入力ケーブル" : "+ このチャンネル用の新しい出力ケーブル";
+            d.detail = vac->freeCable() > 0 ? "空いているケーブルを使って、ここに接続します"
+                                            : "Virtual Audio Cableにケーブルを1本追加して、ここに接続します";
             d.createVac = true;
             cat.devices.push_back (std::move (d));
         }
@@ -510,11 +510,11 @@ void DevicePicker::buildModel()
     auto windowsCategory = [&] (const char* typeName, juce::String name, juce::String hint, juce::String notice, bool offered)
     {
         Category cat;
-        cat.section = isInput ? "Windows Recording Devices" : "Windows Playback Devices";
+        cat.section = isInput ? "Windowsの録音デバイス" : "Windowsの再生デバイス";
         cat.name = std::move (name);
         cat.hint = std::move (hint);
         cat.notice = std::move (notice);
-        cat.empty = "No device of this kind.";
+        cat.empty = "この種類のデバイスはありません。";
         if (auto* type = engine.findType (typeName))
             for (auto& devName : type->getDeviceNames (isInput))
             {
@@ -528,30 +528,30 @@ void DevicePicker::buildModel()
             }
         add (std::move (cat), offered && wantHardware);
     };
-    windowsCategory (kLowLatency, expert ? "Low Latency (shared)" : (isInput ? "Recording devices" : "Playback devices"),
-                     expert ? "Windows shared mode with the smallest buffer the driver allows. Other apps can keep using the device. "
-                              "Synchronised to the master clock."
-                            : juce::String (isInput ? "Microphones and other inputs Windows knows. " : "Speakers, headphones and other outputs Windows knows. ")
-                              + "Other apps can keep using the device; Hydra uses the smallest buffer it allows.\n\n"
-                                "More modes (Exclusive, Shared): Settings > Audio Engine > Devices.",
+    windowsCategory (kLowLatency, expert ? "低レイテンシ（共有）" : (isInput ? "録音デバイス" : "再生デバイス"),
+                     expert ? "ドライバーが許可する最小のバッファを使うWindows共有モードです。他のアプリも引き続きデバイスを使用できます。"
+                              "マスタークロックに同期します。"
+                            : juce::String (isInput ? "Windowsが認識しているマイクやその他の入力です。" : "Windowsが認識しているスピーカー、ヘッドフォン、その他の出力です。")
+                              + "他のアプリも引き続きデバイスを使用できます。Hydraは許可される最小のバッファを使用します。\n\n"
+                                "その他のモード（排他、共有）は、設定 > オーディオエンジン > デバイスにあります。",
                      {}, true);
-    windowsCategory (kExclusive, "Exclusive (lowest latency)",
-                     "Hydra takes the device for itself: the lowest Windows latency, but no other app can use it meanwhile.",
-                     "Exclusive: while Hydra uses this device, no other application can use it.", expert || showEverything);
-    windowsCategory (kShared, "Shared (compatibility)",
-                     "Standard Windows mode (about 10 ms buffers). Works with every device; use it if the other modes fail.",
+    windowsCategory (kExclusive, "排他（最低レイテンシ）",
+                     "Hydraがデバイスを占有します。Windowsで最も低いレイテンシですが、その間、他のアプリは使用できません。",
+                     "排他モード: Hydraがこのデバイスを使用している間、他のアプリケーションは使用できません。", expert || showEverything);
+    windowsCategory (kShared, "共有（互換性）",
+                     "標準のWindowsモードです（バッファは約10 ms）。すべてのデバイスで動作します。他のモードがうまくいかない場合に使用してください。",
                      {}, expert || showEverything);
 
     //--- Software
     if (isInput)
     {
         Category apps;
-        apps.section = "Software";
-        apps.name = "Application";
+        apps.section = "ソフトウェア";
+        apps.name = "アプリケーション";
         apps.apps = true;
-        apps.hint = "Records only the sound of a program, no driver needed. Tick several to hear them together on this "
-                    "channel. If one is not running yet, Hydra connects as soon as it plays.";
-        apps.empty = "No app is playing audio right now. Start playback in the app, then press Refresh.";
+        apps.hint = "プログラムの音声だけを録音します。ドライバーは不要です。複数にチェックを入れると、このチャンネルでまとめて聞けます。"
+                    "まだ実行されていないアプリも、再生が始まるとすぐにHydraが接続します。";
+        apps.empty = "現在、音声を再生しているアプリはありません。アプリで再生を開始してから、「更新」を押してください。";
         auto running = appNames;   // filled in the background (refreshApps)
         if (cur.kind == IoTarget::Kind::App)
             for (auto& exe : cur.appNames()) running.addIfNotAlreadyThere (exe, true);
@@ -560,14 +560,14 @@ void DevicePicker::buildModel()
             Device d;
             d.name = exe.endsWithIgnoreCase (".exe") ? exe.dropLastCharacters (4) : exe;
             d.stream = IoTarget::apps ({ exe });
-            if (! appNames.contains (exe, true)) d.detail = "not playing right now";
+            if (! appNames.contains (exe, true)) d.detail = "現在再生していません";
             apps.devices.push_back (std::move (d));
         }
         {   // Hydra's own browser of the YouTube widget (dashboards): always offered
             Device d;
-            d.name = "YouTube (dashboard)";
+            d.name = "YouTube（ダッシュボード）";
             d.stream = IoTarget::apps ({ kYouTubeApp });
-            d.detail = youTubeProcessId().load() != 0 ? "the YouTube widget of the dashboards" : "the YouTube widget of the dashboards (not open now)";
+            d.detail = youTubeProcessId().load() != 0 ? "ダッシュボードのYouTubeウィジェット" : "ダッシュボードのYouTubeウィジェット（現在開いていません）";
             apps.devices.push_back (std::move (d));
         }
         categories.push_back (std::move (apps));
@@ -577,11 +577,11 @@ void DevicePicker::buildModel()
     if (isInput)
     {
         Category cat;
-        cat.section = "Software";
-        cat.name = "Loopback (Playback Device)";
-        cat.hint = "Records everything Windows plays on a playback device, e.g. what apps send to a Voicemeeter input "
-                   "(works without Voicemeeter running).";
-        cat.empty = "No playback device found.";
+        cat.section = "ソフトウェア";
+        cat.name = "ループバック（再生デバイス）";
+        cat.hint = "Windowsが再生デバイスで再生するすべてを録音します。たとえば、アプリがVoicemeeterの入力へ送る音声です"
+                   "（Voicemeeterが実行されていなくても動作します）。";
+        cat.empty = "再生デバイスが見つかりません。";
         for (auto& name : listRenderEndpoints())
         {
             Device d;
@@ -589,8 +589,8 @@ void DevicePicker::buildModel()
             d.stream.kind = IoTarget::Kind::Loopback; d.stream.deviceName = name;
             // Listening to a cable's input: that is what the Virtual Cable category does (Voicemeeter stays listed here).
             if (! showEverything && ! isVm (name) && isSoftwareEndpoint (name) && ! d.stream.sameStream (cur)) continue;
-            d.detail = isVm (name) ? "what apps play into Voicemeeter" : juce::String();
-            d.options = { { "Stereo", "what this device plays", d.stream } };
+            d.detail = isVm (name) ? "アプリがVoicemeeterへ再生している音声" : juce::String();
+            d.options = { { "ステレオ", "このデバイスが再生している音声", d.stream } };
             cat.devices.push_back (std::move (d));
         }
         add (std::move (cat), showEverything);
@@ -601,11 +601,11 @@ void DevicePicker::buildModel()
     if (isInput)
     {
         Category cat;
-        cat.section = "Instrument";
+        cat.section = "楽器";
         cat.name = "MIDI";
-        cat.hint = "Plays an instrument plugin (e.g. a drum sampler) with the notes of a MIDI device: an e-drum kit, a keyboard. "
-                   "Add the instrument with + in this channel's effect chain; the channel's effects and fader come after it.";
-        cat.empty = "No MIDI device found. Plug it in (USB) and press Refresh.";
+        cat.hint = "MIDIデバイス（電子ドラムやキーボード）のノートで、楽器プラグイン（ドラムサンプラーなど）を演奏します。"
+                   "このチャンネルのエフェクトチェーンで + から楽器を追加してください。チャンネルのエフェクトとフェーダーはその後にかかります。";
+        cat.empty = "MIDIデバイスが見つかりません。接続（USB）してから、「更新」を押してください。";
         auto names = Engine::midiInputNames();
         if (cur.kind == IoTarget::Kind::Midi) names.addIfNotAlreadyThere (cur.deviceName);
         for (auto& name : names)
@@ -613,7 +613,7 @@ void DevicePicker::buildModel()
             Device d;
             d.name = name;
             d.stream.kind = IoTarget::Kind::Midi; d.stream.deviceName = name;
-            if (! Engine::midiInputNames().contains (name)) d.detail = "not connected";
+            if (! Engine::midiInputNames().contains (name)) d.detail = "未接続";
             auto opt = [&] (int ch, juce::String text, juce::String detail)
             {
                 Option o;
@@ -623,9 +623,9 @@ void DevicePicker::buildModel()
                 o.target.channel = ch;
                 d.options.push_back (o);
             };
-            opt (0, "All MIDI channels", "everything the device sends");
+            opt (0, "すべてのMIDIチャンネル", "デバイスが送信するすべて");
             for (int ch = 1; ch <= 16; ++ch)
-                opt (ch, "Channel " + juce::String (ch), ch == 10 ? "drums (General MIDI)" : juce::String());
+                opt (ch, "チャンネル " + juce::String (ch), ch == 10 ? "ドラム（General MIDI）" : juce::String());
             cat.devices.push_back (std::move (d));
         }
         categories.push_back (std::move (cat));
@@ -635,14 +635,14 @@ void DevicePicker::buildModel()
     if (isInput)
     {
         Category cat;
-        cat.section = "Software";
-        cat.name = "Soundboard";
-        cat.hint = "The sounds of Hydra's soundboard (Tools > Soundboard). On an input channel they get its effects, "
-                   "fader and routing; choosing it switches the soundboard to play on this input.";
+        cat.section = "ソフトウェア";
+        cat.name = "サウンドボード";
+        cat.hint = "Hydraのサウンドボードの音声です（ツール > サウンドボード）。入力チャンネルでは、そのエフェクト、"
+                   "フェーダー、ルーティングが適用されます。これを選択すると、サウンドボードがこの入力で再生するよう切り替わります。";
         Device d;
-        d.name = "Hydra Soundboard";
+        d.name = "Hydra サウンドボード";
         d.stream.kind = IoTarget::Kind::Soundboard;
-        d.options = { { "Stereo", "everything the soundboard plays", d.stream } };
+        d.options = { { "ステレオ", "サウンドボードが再生するすべて", d.stream } };
         cat.devices.push_back (std::move (d));
         categories.push_back (std::move (cat));
     }
@@ -652,16 +652,16 @@ void DevicePicker::buildModel()
         auto& hub = net::Hub::get();
         const bool running = hub.isRunning();
         Category cat;
-        cat.section = "Network";
+        cat.section = "ネットワーク";
         cat.name = "Hydra Link";
-        cat.hint = isInput ? "Audio from Hydra on another computer. There, choose \"Network\" as the output of a V bus and this "
-                             "computer: its stream shows up here. Local network: uncompressed, a few ms; beyond it Opus."
-                           : "Sends this output to Hydra on another computer, where it shows up as a source for its inputs. "
-                             "Auto: uncompressed in the local network (lowest latency), Opus beyond it (internet, VPN).";
-        cat.empty = ! running ? juce::String ("Hydra Link is off. Turn it on in Settings > Network (on both computers).")
-                  : isInput ? juce::String ("No stream heard yet. On the other computer, choose Network as the output of a V bus.")
-                            : juce::String ("No other Hydra found yet. It needs Hydra Link turned on; computers outside the local "
-                                            "network are added in Settings > Network.");
+        cat.hint = isInput ? "別のコンピューターのHydraからの音声です。そちらで、仮想バスの出力として\"ネットワーク\"を選び、このコンピューターを選択してください。"
+                             "そのストリームがここに表示されます。ローカルネットワークでは非圧縮で数ms、それ以外ではOpusです。"
+                           : "この出力を別のコンピューターのHydraへ送信します。そちらでは、入力のソースとして表示されます。"
+                             "自動: ローカルネットワークでは非圧縮（最低レイテンシ）、それ以外（インターネット、VPN）ではOpusです。";
+        cat.empty = ! running ? juce::String ("Hydra Linkがオフです。設定 > ネットワークでオンにしてください（両方のコンピューターで）。")
+                  : isInput ? juce::String ("まだストリームを受信していません。別のコンピューターで、仮想バスの出力としてネットワークを選択してください。")
+                            : juce::String ("他のHydraはまだ見つかっていません。Hydra Linkをオンにする必要があります。ローカルネットワーク外のコンピューターは、"
+                                            "設定 > ネットワークで追加します。");
         if (isInput)
         {
             bool haveCurrent = false;
@@ -669,11 +669,11 @@ void DevicePicker::buildModel()
                 for (auto& st : hub.getStreams())
                 {
                     Device d;
-                    d.name = st.stream + " from " + st.sender;
+                    d.name = st.stream + " — 送信元: " + st.sender;
                     d.detail = net::codecName (st.codec) + (st.codec == net::Codec::opus ? " " + juce::String (st.kbps) + " kbit/s" : juce::String())
-                             + ", " + juce::String (st.rate / 1000.0, 1) + " kHz" + (st.lan ? juce::String() : ", over the internet");
+                             + ", " + juce::String (st.rate / 1000.0, 1) + " kHz" + (st.lan ? juce::String() : "、インターネット経由");
                     d.stream = st.source().target();
-                    d.options = { { "Stereo", d.detail, d.stream } };
+                    d.options = { { "ステレオ", d.detail, d.stream } };
                     haveCurrent |= d.stream.sameStream (cur);
                     cat.devices.push_back (std::move (d));
                 }
@@ -681,10 +681,10 @@ void DevicePicker::buildModel()
             {
                 const auto src = net::Source::parse (cur.deviceName);
                 Device d;
-                d.name = src.stream + " from " + src.sender;
-                d.detail = "not heard right now";
+                d.name = src.stream + " — 送信元: " + src.sender;
+                d.detail = "現在受信していません";
                 d.stream = cur;
-                d.options = { { "Stereo", d.detail, d.stream } };
+                d.options = { { "ステレオ", d.detail, d.stream } };
                 cat.devices.insert (cat.devices.begin(), std::move (d));
             }
         }
@@ -704,24 +704,24 @@ void DevicePicker::buildModel()
                 d.detail = detail;
                 struct Choice { net::Codec codec; int kbps; const char* text; const char* info; };
                 static const Choice choices[] = {
-                    { net::Codec::automatic, 128, "Auto", "" },
-                    { net::Codec::pcm24, 0, "PCM 24 (uncompressed)", "~2.5 Mbit/s, lowest latency" },
-                    { net::Codec::pcm16, 0, "PCM 16", "~1.7 Mbit/s" },
-                    { net::Codec::float32, 0, "PCM 32 float", "~3.3 Mbit/s, bit-exact" },
-                    { net::Codec::opus, 96, "Opus 96 kbit/s", "compressed: Wi-Fi, internet" },
-                    { net::Codec::opus, 128, "Opus 128 kbit/s", "compressed: Wi-Fi, internet" },
-                    { net::Codec::opus, 192, "Opus 192 kbit/s", "compressed, near transparent" },
-                    { net::Codec::opus, 256, "Opus 256 kbit/s", "compressed, transparent" } };
+                    { net::Codec::automatic, 128, "自動", "" },
+                    { net::Codec::pcm24, 0, "PCM 24（非圧縮）", "約2.5 Mbit/s、最低レイテンシ" },
+                    { net::Codec::pcm16, 0, "PCM 16", "約1.7 Mbit/s" },
+                    { net::Codec::float32, 0, "PCM 32 float", "約3.3 Mbit/s、ビット単位で正確" },
+                    { net::Codec::opus, 96, "Opus 96 kbit/s", "圧縮: Wi-Fi、インターネット" },
+                    { net::Codec::opus, 128, "Opus 128 kbit/s", "圧縮: Wi-Fi、インターネット" },
+                    { net::Codec::opus, 192, "Opus 192 kbit/s", "圧縮、ほぼ劣化なし" },
+                    { net::Codec::opus, 256, "Opus 256 kbit/s", "圧縮、劣化なし" } };
                 for (auto& c : choices)
                 {
                     net::Destination dest { host, port, streamName, c.codec, c.kbps > 0 ? c.kbps : 128 };
                     Option o { c.text, c.info, dest.target() };
                     if (c.codec == net::Codec::automatic)
-                        o.detail = lan ? "uncompressed here (local network)" : "Opus 128 kbit/s (outside the local network)";
+                        o.detail = lan ? "ここでは非圧縮（ローカルネットワーク）" : "Opus 128 kbit/s（ローカルネットワーク外）";
                     if (! lan && ! encrypted)
                     {
                         o.enabled = false;
-                        o.detail = "needs a network password (Settings > Network)";
+                        o.detail = "ネットワークパスワードが必要です（設定 > ネットワーク）";
                     }
                     d.options.push_back (std::move (o));
                 }
@@ -733,19 +733,19 @@ void DevicePicker::buildModel()
                 for (auto& p : hub.getPeers())
                 {
                     const auto host = p.name.isNotEmpty() ? p.name : p.address;
-                    juce::String detail = p.name.isEmpty() ? juce::String ("added in Settings, no answer yet")
-                                                           : p.address + (p.lan ? juce::String() : ", outside the local network");
+                    juce::String detail = p.name.isEmpty() ? juce::String ("設定で追加済み、まだ応答がありません")
+                                                           : p.address + (p.lan ? juce::String() : "、ローカルネットワーク外");
                     if (p.name.isNotEmpty() && ! p.trusted)
-                        detail << (p.deviceId == 0 ? ", older Hydra: update it"
-                                   : p.pairing == net::PairState::asking ? ", waiting for the answer there"
-                                   : p.pairing == net::PairState::denied ? ", denied there"
-                                   : ", not connected yet: choosing it asks there");
+                        detail << (p.deviceId == 0 ? "、古いHydraです。アップデートしてください"
+                                   : p.pairing == net::PairState::asking ? "、相手側の応答待ちです"
+                                   : p.pairing == net::PairState::denied ? "、相手側で拒否されました"
+                                   : "、まだ未接続です。選択すると相手側に確認します");
                     addHost (host, p.port, p.lan, detail);
                     listed.add (host);
                 }
             if (cur.kind == IoTarget::Kind::Network && ! listed.contains (curDest.host, true))
                 addHost (curDest.host, curDest.port, net::Hub::isLocalAddress (curDest.host) || ! curDest.host.containsOnly ("0123456789."),
-                         "not on the network right now");
+                         "現在ネットワーク上にありません");
         }
         add (std::move (cat), wantSoftware);
     }
@@ -822,19 +822,19 @@ void DevicePicker::loadOptions (Device& d)
     d.options.clear();
     if (names.isEmpty())
     {
-        d.options.push_back ({ "(cannot be loaded)", juce::String ("No ") + (isInput ? "inputs" : "outputs")
-                                                     + " - is the driver used by another program?", {}, false });
+        d.options.push_back ({ "（読み込めません）", juce::String ("利用可能な") + (isInput ? "入力がありません" : "出力がありません")
+                                                     + "。ドライバーが他のプログラムに使用されていませんか？", {}, false });
         return;
     }
     for (int c = 0; c + 1 < names.size(); c += 2)
     {
         IoTarget t = d.stream; t.channel = c; t.mono = false;
-        d.options.push_back ({ "Stereo " + juce::String (c + 1) + "/" + juce::String (c + 2), names[c] + " + " + names[c + 1], t });
+        d.options.push_back ({ "ステレオ " + juce::String (c + 1) + "/" + juce::String (c + 2), names[c] + " + " + names[c + 1], t });
     }
     for (int c = 0; c < names.size(); ++c)
     {
         IoTarget t = d.stream; t.channel = c; t.mono = true;
-        d.options.push_back ({ "Mono " + juce::String (c + 1), names[c], t });
+        d.options.push_back ({ "モノラル " + juce::String (c + 1), names[c], t });
     }
 }
 
@@ -923,7 +923,7 @@ void DevicePicker::showLists()
         r.current = cat.isNone ? cur.kind == IoTarget::Kind::None
                                : std::any_of (cat.devices.begin(), cat.devices.end(), [&] (const Device& d) { return isCurrentDevice (d, cur); });
         if (! cat.isNone && cat.devices.size() > 1)
-            r.detail = juce::String ((int) cat.devices.size()) + " devices";
+            r.detail = juce::String ((int) cat.devices.size()) + " 台のデバイス";
         rows.push_back (r);
     }
     catList->setRows (std::move (rows), category);
@@ -950,14 +950,14 @@ void DevicePicker::showLists()
     rows.clear();
     const bool none = category >= 0 && categories[(size_t) category].isNone;
     const bool apps = category >= 0 && categories[(size_t) category].apps;
-    optList->empty = apps ? juce::String ("Tick one or more apps: all of them play on this channel together.")
-                   : device < 0 && ! none ? juce::String ("Choose a device.") : juce::String();
+    optList->empty = apps ? juce::String ("1つ以上のアプリにチェックを入れてください。すべてこのチャンネルで一緒に再生されます。")
+                   : device < 0 && ! none ? juce::String ("デバイスを選択してください。") : juce::String();
     if (apps && shown.kind == IoTarget::Kind::App)
     {
         // The apps column shows what is on the channel now.
-        rows.push_back ({ "On this channel", {}, true });
+        rows.push_back ({ "このチャンネル上", {}, true });
         for (auto& exe : shown.appNames())
-            rows.push_back ({ exe.endsWithIgnoreCase (".exe") ? exe.dropLastCharacters (4) : exe, "stereo, per-app capture", false, false, true, -1 });
+            rows.push_back ({ exe.endsWithIgnoreCase (".exe") ? exe.dropLastCharacters (4) : exe, "ステレオ、アプリごとのキャプチャ", false, false, true, -1 });
     }
     if (category >= 0 && device >= 0)
     {
@@ -968,8 +968,8 @@ void DevicePicker::showLists()
             auto& o = d.options[oi];
             if (d.options.size() > 3 && o.enabled && d.stream.kind != IoTarget::Kind::Midi)
             {
-                if (! o.target.mono && ! stereoHeader) { rows.push_back ({ "Stereo pairs", {}, true }); stereoHeader = true; }
-                if (o.target.mono && ! monoHeader)     { rows.push_back ({ "Mono channels", {}, true }); monoHeader = true; }
+                if (! o.target.mono && ! stereoHeader) { rows.push_back ({ "ステレオペア", {}, true }); stereoHeader = true; }
+                if (o.target.mono && ! monoHeader)     { rows.push_back ({ "モノラルチャンネル", {}, true }); monoHeader = true; }
             }
             List::Row row { o.text, o.detail, false, o.enabled, o.enabled && o.target == cur, (int) oi };
             row.used = o.used;
@@ -1031,7 +1031,7 @@ void DevicePicker::timerCallback()
         repaint (headerArea);
     }
     // The list of apps playing audio changes all the time: keep it fresh while it is shown.
-    if (++tick % 8 == 0 && category >= 0 && categories[(size_t) category].name == "Application")
+    if (++tick % 8 == 0 && category >= 0 && categories[(size_t) category].name == "アプリケーション")
         refreshApps();
     // Hydra Link: streams / other Hydras come and go.
     if (category >= 0 && categories[(size_t) category].name == "Hydra Link")
@@ -1064,22 +1064,22 @@ void DevicePicker::paint (juce::Graphics& g)
     const bool forMeasuring = isInput ? ctx.engine.getMeasureInput() == channel : ctx.engine.getMeasureBus() == channel - kMaxInputs;
     g.drawText (forMeasuring ? juce::String (isInput ? "MIC" : "OUT") : channelCode (channel), badge, juce::Justification::centred);
     h.removeFromLeft (10);
-    const auto name = forMeasuring ? juce::String ("for the room measurement (not on a channel)")
+    const auto name = forMeasuring ? juce::String ("部屋の測定用（チャンネル上ではありません）")
                                    : isInput ? ctx.engine.inputs[(size_t) channel].name : ctx.engine.buses[(size_t) (channel - kMaxInputs)].name;
     g.setColour (theme::text);
     g.setFont (theme::font (17.0f, true));
-    g.drawText ((isInput ? "Input source" : "Output device") + juce::String (name.isNotEmpty() ? "  -  " + name : juce::String()),
+    g.drawText ((isInput ? "入力ソース" : "出力デバイス") + juce::String (name.isNotEmpty() ? "  -  " + name : juce::String()),
                 h.removeFromTop (h.getHeight() / 2 + 2), juce::Justification::bottomLeft, true);
     g.setFont (theme::font (13.0f));
     g.setColour (theme::textDim);
-    juce::String now = "Now: ";
+    juce::String now = "現在: ";
     g.drawText (now, h, juce::Justification::topLeft, false);
     const int nowW = juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), now);
     g.setColour (shown.kind == IoTarget::Kind::None ? theme::textFaint : theme::good);
     g.drawText (shown.describe(), h.withTrimmedLeft (nowW), juce::Justification::topLeft, true);
 
     // Column titles and column backgrounds.
-    const char* titles[] = { "Connection", "Device", "Channels" };
+    const char* titles[] = { "接続", "デバイス", "チャンネル" };
     juce::Viewport* views[] = { &catView, &devView, &optView };
     for (int i = 0; i < 3; ++i)
     {
@@ -1092,7 +1092,7 @@ void DevicePicker::paint (juce::Graphics& g)
         g.drawRoundedRectangle (views[i]->getBounds().expanded (2).toFloat().reduced (0.5f), 8.0f, 1.0f);
     }
 
-    if (cableProgress.isNotEmpty() && category >= 0 && categories[(size_t) category].name == "Virtual Cable")
+    if (cableProgress.isNotEmpty() && category >= 0 && categories[(size_t) category].name == "仮想ケーブル")
     {
         g.setColour (theme::textDim);
         g.setFont (theme::font (13.0f));
@@ -1135,8 +1135,8 @@ void DevicePicker::resized()
         const bool scroll = lists[i]->getHeight() > views[i]->getHeight();
         lists[i]->setSize (views[i]->getWidth() - (scroll ? views[i]->getScrollBarThickness() : 0), lists[i]->getHeight());
     }
-    // The "i" after the "Device" title explains the chosen connection.
-    const int tw = juce::GlyphArrangement::getStringWidthInt (theme::font (12.0f, true), "Device");
+    // The "i" after the "デバイス" title explains the chosen connection.
+    const int tw = juce::GlyphArrangement::getStringWidthInt (theme::font (12.0f, true), "デバイス");
     showAll.setBounds (columnTitles[1].withLeft (columnTitles[1].getRight() - 140).withTrimmedRight (2).withSizeKeepingCentre (140, 22).translated (0, 3));
     hint.setBounds (columnTitles[1].getX() + tw + 8, columnTitles[1].getBottom() - InfoButton::kSize - 1, InfoButton::kSize, InfoButton::kSize);
 }

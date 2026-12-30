@@ -111,7 +111,7 @@ inline float fontScale = 1.0f;
 
 inline juce::Font font (float size, bool bold = false)
 {
-    return juce::Font (juce::FontOptions ("Segoe UI", size * fontScale, bold ? juce::Font::bold : juce::Font::plain));
+    return juce::Font (juce::FontOptions ("Yu Gothic UI", size * fontScale, bold ? juce::Font::bold : juce::Font::plain));
 }
 
 inline juce::Font mono (float size)

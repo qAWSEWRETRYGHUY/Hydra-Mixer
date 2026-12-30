@@ -17,7 +17,7 @@ StripHeader::StripHeader (UiContext& c, int sel, juce::String b, juce::Colour co
     name.setEditable (false, true, false);
     name.setInterceptsMouseClicks (false, false);
     name.onTextChange = [this, sn] { sn (name.getText()); };
-    name.setTooltip ("Double-click to rename");
+    name.setTooltip ("ダブルクリックで名前を変更します");
     refresh();
 }
 
@@ -57,21 +57,21 @@ void showChannelMenu (UiContext& ctx, int sel, juce::Component& target, std::fun
     const auto name = isInput ? e.inputs[(size_t) sel].name : e.buses[(size_t) bus].name;
 
     juce::String blocked;
-    if (isInput && e.numActiveInputs() <= 1)                         blocked = "the last input stays";
-    else if (! isInput && isHwBus (bus) && e.numActiveBuses (false) <= 1) blocked = "the last hardware output stays";
+    if (isInput && e.numActiveInputs() <= 1)                         blocked = "最後の入力は削除できません";
+    else if (! isInput && isHwBus (bus) && e.numActiveBuses (false) <= 1) blocked = "最後のハードウェア出力は削除できません";
 
     // Paste puts what was copied onto this channel: a channel's settings, an effect chain or one effect (at the end).
     const auto held = clip::fromClipboard();
     const auto what = clip::whatOf (held.get());
-    juce::String pasteText = "Paste";
+    juce::String pasteText = "貼り付け";
     bool canPaste = false;
-    if (what == clip::What::channel)    { pasteText = "Paste settings of the copied " + clip::describe (held.get()); canPaste = clip::canPasteChannel (held.get(), sel); }
-    else if (what == clip::What::chain) { pasteText = "Paste effect chain"; canPaste = true; }
-    else if (what == clip::What::fx)    { pasteText = "Paste  " + clip::describe (held.get()) + "  into the effect chain"; canPaste = clip::canInsertBlock (e, held.get(), sel); }
+    if (what == clip::What::channel)    { pasteText = "コピーしたチャンネルの設定を貼り付け：" + clip::describe (held.get()); canPaste = clip::canPasteChannel (held.get(), sel); }
+    else if (what == clip::What::chain) { pasteText = "エフェクトチェーンを貼り付け"; canPaste = true; }
+    else if (what == clip::What::fx)    { pasteText = "貼り付け  " + clip::describe (held.get()) + "  をエフェクトチェーンへ"; canPaste = clip::canInsertBlock (e, held.get(), sel); }
 
     juce::PopupMenu m;
     m.addSectionHeader (channelCode (sel) + "   " + name);
-    m.addItem ("Rename", std::move (rename));
+    m.addItem ("名前を変更", std::move (rename));
     if (! isInput)
         icons::addMenu (m, e.buses[(size_t) bus].icon, [&ctx, bus] (juce::String id)
         {
@@ -79,8 +79,8 @@ void showChannelMenu (UiContext& ctx, int sel, juce::Component& target, std::fun
             ctx.engine.sendChangeMessage();   // strips, routing buttons and the inspector show it
         });
     m.addSeparator();
-    m.addItem ("Copy", [&ctx, sel] { clip::toClipboard (*clip::copyChannel (ctx.engine, sel)); });
-    m.addItem ("Cut" + (blocked.isEmpty() ? juce::String() : "   (" + blocked + ")"), blocked.isEmpty(), false,
+    m.addItem ("コピー", [&ctx, sel] { clip::toClipboard (*clip::copyChannel (ctx.engine, sel)); });
+    m.addItem ("カット" + (blocked.isEmpty() ? juce::String() : "   (" + blocked + ")"), blocked.isEmpty(), false,
                [&ctx, sel] { if (ctx.cutChannel) ctx.cutChannel (sel); });
     m.addItem (pasteText, canPaste, false, [&ctx, sel]
     {
@@ -95,13 +95,13 @@ void showChannelMenu (UiContext& ctx, int sel, juce::Component& target, std::fun
         }
     });
     if (clip::canPasteAsNew (held.get(), group))
-        m.addItem ("Paste as new channel", [&ctx, group] { if (ctx.pasteNewChannel) ctx.pasteNewChannel (group); });
-    m.addItem ("Duplicate", [&ctx, sel] { if (ctx.duplicateChannel) ctx.duplicateChannel (sel); });
-    m.addItem ("Delete " + channelCode (sel) + (blocked.isEmpty() ? juce::String ("...") : "   (" + blocked + ")"),
+        m.addItem ("新しいチャンネルとして貼り付け", [&ctx, group] { if (ctx.pasteNewChannel) ctx.pasteNewChannel (group); });
+    m.addItem ("複製", [&ctx, sel] { if (ctx.duplicateChannel) ctx.duplicateChannel (sel); });
+    m.addItem ("削除：" + channelCode (sel) + (blocked.isEmpty() ? juce::String ("...") : "   (" + blocked + ")"),
                blocked.isEmpty(), false, [&ctx, sel] { if (ctx.removeChannel) ctx.removeChannel (sel); });
     m.addSeparator();
-    m.addItem ("Change Order...", [&ctx] { if (ctx.changeOrder) ctx.changeOrder(); });
-    m.addItem (isInput ? "Add Input" : isHwBus (bus) ? "Add Hardware Output" : "Add Virtual Output",
+    m.addItem ("順序を変更...", [&ctx] { if (ctx.changeOrder) ctx.changeOrder(); });
+    m.addItem (isInput ? "入力を追加" : isHwBus (bus) ? "ハードウェア出力を追加" : "仮想出力を追加",
                [&ctx, group] { if (ctx.addChannel) ctx.addChannel (group); });
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&target).withMousePosition());
 }
@@ -109,15 +109,15 @@ void showChannelMenu (UiContext& ctx, int sel, juce::Component& target, std::fun
 void showGroupMenu (UiContext& ctx, int group)
 {
     const auto held = clip::fromClipboard();
-    const char* kind = group == 0 ? "input" : group == 1 ? "hardware output" : "virtual output";
+    const char* kind = group == 0 ? "入力" : group == 1 ? "ハードウェア出力" : "仮想出力";
     juce::PopupMenu m;
-    m.addSectionHeader (group == 0 ? "Inputs" : group == 1 ? "Hardware Outputs" : "Virtual Outputs");
-    m.addItem (juce::String ("Paste as new ") + kind + (held != nullptr && clip::whatOf (held.get()) == clip::What::channel ? "  (" + clip::describe (held.get()) + ")" : juce::String()),
+    m.addSectionHeader (group == 0 ? "入力" : group == 1 ? "ハードウェア出力" : "仮想出力");
+    m.addItem (juce::String ("新規貼り付け：") + kind + (held != nullptr && clip::whatOf (held.get()) == clip::What::channel ? "  (" + clip::describe (held.get()) + ")" : juce::String()),
                clip::canPasteAsNew (held.get(), group), false, [&ctx, group] { if (ctx.pasteNewChannel) ctx.pasteNewChannel (group); });
-    m.addItem (juce::String ("Add ") + (group == 0 ? "Input" : group == 1 ? "Hardware Output" : "Virtual Output"),
+    m.addItem (juce::String ("追加：") + (group == 0 ? "入力" : group == 1 ? "ハードウェア出力" : "仮想出力"),
                [&ctx, group] { if (ctx.addChannel) ctx.addChannel (group); });
     m.addSeparator();
-    m.addItem ("Change Order...", [&ctx] { if (ctx.changeOrder) ctx.changeOrder(); });
+    m.addItem ("順序を変更...", [&ctx] { if (ctx.changeOrder) ctx.changeOrder(); });
     m.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
 }
 
@@ -130,7 +130,7 @@ void makeEditableDbLabel (juce::Label& l, Param& gain)
     l.setColour (juce::Label::textWhenEditingColourId, theme::text);
     l.setColour (juce::Label::outlineWhenEditingColourId, theme::accentIn);
     l.setEditable (true, false, true);
-    l.setTooltip ("Click to type a value");
+    l.setTooltip ("クリックして値を入力します");
     l.setMouseCursor (juce::MouseCursor::IBeamCursor);
     l.onEditorShow = [&l, &gain]
     {
@@ -181,8 +181,8 @@ void layoutRow (juce::Rectangle<int> row, std::initializer_list<juce::Component*
 juce::String agoText (double seconds)
 {
     const int s = juce::jmax (0, (int) seconds);
-    if (s < 60) return juce::String (s) + " s ago";
-    return juce::String (s / 60) + " min " + juce::String (s % 60).paddedLeft ('0', 2) + " s ago";
+    if (s < 60) return juce::String (s) + " 秒前";
+    return juce::String (s / 60) + " 分 " + juce::String (s % 60).paddedLeft ('0', 2) + " 秒前";
 }
 
 /** Status symbols of a source / output chip: offline (red), dropouts of the last 2 minutes (yellow "!"),
@@ -202,53 +202,53 @@ std::vector<Chip::Status> statusFor (const Engine& engine, const IoTarget& t, bo
             if (t.kind == IoTarget::Kind::Network)
             {
                 const auto how = engine.getIoLatency (t, input).transport;
-                out.push_back ({ Chip::Marker::connected, juce::String ("Hydra Link: connected.") + (how.isNotEmpty() ? "\n" + how : juce::String()) });
+                out.push_back ({ Chip::Marker::connected, juce::String ("Hydra Link：接続済みです。") + (how.isNotEmpty() ? "\n" + how : juce::String()) });
             }
             break;
         case State::offline:
             if (t.kind == IoTarget::Kind::Midi)
             {
-                out.push_back ({ Chip::Marker::offline, "Offline: the MIDI device " + t.deviceName + " is not connected.\n"
-                                                        "Hydra connects it as soon as it is plugged in." });
+                out.push_back ({ Chip::Marker::offline, "オフライン：MIDIデバイス " + t.deviceName + " は接続されていません。\n"
+                                                        "接続するとHydraが自動的に接続します。" });
                 break;
             }
             out.push_back ({ Chip::Marker::offline,
-                             "Offline: " + name + " is not running."
+                             "オフライン：" + name + " は実行されていません。"
                                  + (h.error.isNotEmpty() ? "\n" + h.error : juce::String())
-                                 + "\nIs it plugged in and not used exclusively by another app? Hydra retries every few seconds." });
+                                 + "\n接続されていて、他のアプリに排他的に使用されていませんか？Hydraは数秒ごとに再試行します。" });
             break;
         case State::waiting:
             if (t.kind == IoTarget::Kind::Network)
             {
                 out.push_back ({ Chip::Marker::attention,
-                                 input ? "Hydra Link: not connected. Nothing is received from " + name + ".\n"
-                                         "Is Hydra running on the other computer and does it send this stream?"
-                                       : juce::String ("Hydra Link: not connected. Nobody receives this output yet.\n"
-                                                       "On the other computer, choose this stream as the source of an input.") });
+                                 input ? "Hydra Link：未接続です。次の送信元から何も受信していません：" + name + "。\n"
+                                         "もう一方のコンピューターでHydraが実行され、このストリームを送信していますか？"
+                                       : juce::String ("Hydra Link：未接続です。まだ誰もこの出力を受信していません。\n"
+                                                       "もう一方のコンピューターで、このストリームを入力のソースとして選択してください。") });
                 break;
             }
             out.push_back ({ Chip::Marker::attention,
-                             "Waiting for the app: " + t.deviceName + " is not running or plays no sound yet.\n"
-                             "It is connected automatically as soon as it plays." });
+                             "アプリを待っています：" + t.deviceName + " は実行されていないか、まだ音を再生していません。\n"
+                             "再生が始まると自動的に接続されます。" });
             break;
         case State::noDriver:
             out.push_back ({ Chip::Marker::attention,
-                             "Hydra Virtual has no driver yet - nothing is " + juce::String (input ? "received" : "sent") + " here.\n"
-                             "Use a virtual cable (VB-Cable, Virtual Audio Cable) instead: Settings > Virtual Cables." });
+                             "Hydra Virtualにはまだドライバーがないため、ここでは何も" + juce::String (input ? "受信されません" : "送信されません") + "。\n"
+                             "代わりに仮想ケーブル（VB-Cable、Virtual Audio Cable）を使用してください：設定 > 仮想ケーブル" });
             break;
     }
     if (const int n = h.recentTotal(); n > 0)
     {
         juce::String tip;
-        tip << n << (n == 1 ? " dropout" : " dropouts") << " in the last 2 minutes  (" << name << ")";
+        tip << n << (n == 1 ? " 件のドロップアウト" : " 件のドロップアウト") << "（直近2分間）  (" << name << ")";
         int lines = 0;
         for (auto& d : h.recent)
         {
             if (++lines > 6) { tip << "\n   ..."; break; }
             tip << "\n   " << (d.count > 1 ? juce::String (d.count) + " x  " : juce::String()) << agoText (d.secondsAgo);
         }
-        tip << "\nA dropout is a short gap: the device's buffer ran empty or overflowed."
-               "\nIf it keeps happening, raise this device's buffer size (or the master's).";
+        tip << "\nドロップアウトは短い途切れです。デバイスのバッファが空になるか、あふれました。"
+               "\n繰り返し発生する場合は、このデバイス（またはマスター）のバッファサイズを大きくしてください。";
         out.push_back ({ Chip::Marker::dropouts, tip });
     }
     return out;
@@ -357,7 +357,7 @@ InputStripView::InputStripView (UiContext& c, int i)
         for (auto& s : e.inputs) v.push_back (s.solo);
         return v;
     };
-    solo.setTooltip ("Solo (Shift + click: solo several channels at once)");
+    solo.setTooltip ("ソロ（Shift + クリック：複数のチャンネルを同時にソロにします）");
     for (auto* comp : std::initializer_list<juce::Component*> { &header, &source, &trim, &pan,
                                                                &mono, &solo, &mute, &meter, &dbLabel })
         addAndMakeVisible (comp);
@@ -376,7 +376,7 @@ InputStripView::InputStripView (UiContext& c, int i)
             const auto& bus = ctx.engine.buses[(size_t) b];
             const bool on = strip.route[(size_t) b]->isOn();
             return icons::routeTip ({}, strip.name, bus.icon, bus.name,
-                                    on ? "Routed. Click: stop sending it there." : "Not routed. Click: send it there.");
+                                    on ? "ルーティング済みです。クリックすると送信を停止します。" : "ルーティングされていません。クリックすると送信します。");
         };
         addAndMakeVisible (*list.back());
     }
@@ -389,7 +389,7 @@ InputStripView::InputStripView (UiContext& c, int i)
     solo.setComponentID ("in" + juce::String (i) + ".solo");
     trim.setComponentID ("in" + juce::String (i) + ".gain");
     source.onClick = [this] { ctx.select (index); if (ctx.openDevicePicker) ctx.openDevicePicker (index); };
-    source.setTooltip ("Select input source (hardware, Windows device, virtual input or loopback)");
+    source.setTooltip ("入力ソースを選択します（ハードウェア、Windowsデバイス、仮想入力、ループバック）");
     addMouseListener (this, true);
 
     dbPoll.v = this;
@@ -443,7 +443,7 @@ void InputStripView::setFaderTarget (int bus)
     fader->horizontal = rows;
     fader->setComponentID ("in" + juce::String (index) + ".fader");
     if (bus >= 0)
-        fader->setTooltip ("Level of " + strip.name + " on " + busLabel (bus) + "  (bus " + busLabel (bus) + " is selected with SEL)");
+        fader->setTooltip ("レベル：" + strip.name + " / " + busLabel (bus) + "  (バス " + busLabel (bus) + " がSELで選択されています)");
     addAndMakeVisible (*fader);
     makeEditableDbLabel (dbLabel, *faderParam);
     dbPoll.ver = 0;
@@ -511,8 +511,8 @@ void InputStripView::updateMeters (float dt)
     {
         auto st = statusFor (ctx.engine, strip.source, true);
         if (strip.source.kind == IoTarget::Kind::Midi && ! strip.plugins.hasInstrument() && ! demoMode)
-            st.push_back ({ Chip::Marker::attention, "No instrument yet: the MIDI of " + strip.source.deviceName + " has nothing to play.\n"
-                                                     "Add an instrument plugin (e.g. a drum sampler) with + in this channel's effect chain." });
+            st.push_back ({ Chip::Marker::attention, "楽器がまだありません：" + strip.source.deviceName + " のMIDIを再生するものがありません。\n"
+                                                     "このチャンネルのエフェクトチェーンで + を使って楽器プラグイン（ドラムサンプラーなど）を追加してください。" });
         source.setStatus (std::move (st));
     }
 }
@@ -682,10 +682,10 @@ BusStripView::BusStripView (UiContext& c, int i)
     mute.setComponentID ("bus" + juce::String (i) + ".mute");
     output.flat = true;
     output.onClick = [this] { ctx.select (busSelectIndex (index)); if (ctx.openDevicePicker) ctx.openDevicePicker (busSelectIndex (index)); };
-    output.setTooltip ("Select output device for this bus");
-    sel.setTooltip ("SEL: the input faders set the level of each input on " + busLabel (i)
-                    + " (separate from the other buses). With monitoring enabled in Settings > Audio Engine, "
-                      "this bus is also heard on the monitor output.");
+    output.setTooltip ("このバスの出力デバイスを選択します");
+    sel.setTooltip ("SEL：入力フェーダーは、" + busLabel (i)
+                    + " に対する各入力のレベルを設定します（他のバスとは独立しています）。設定 > オーディオエンジンでモニタリングを有効にすると、"
+                      "このバスはモニター出力でも聞こえます。");
     styleSmallLabel (outputStatus);
     outputStatus.setColour (juce::Label::textColourId, theme::warn);
     makeEditableDbLabel (dbLabel, *bus.gain);
@@ -738,7 +738,7 @@ void BusStripView::updateMeters (float dt)
     if ((++tick & 15) == 0)
     {
         // Monitoring note below the output; problems are symbols in the output chip.
-        outputStatus.setText (monitorShown ? "monitoring " + busLabel (monSrc) : juce::String(), juce::dontSendNotification);
+        outputStatus.setText (monitorShown ? "モニタリング中：" + busLabel (monSrc) : juce::String(), juce::dontSendNotification);
         output.setStatus (statusFor (ctx.engine, bus.output, false));
     }
 }
@@ -944,7 +944,7 @@ void StripPane::scrollToShow (juce::Rectangle<int> area)
 PaneDivider::PaneDivider()
 {
     setMouseCursor (juce::MouseCursor::LeftRightResizeCursor);
-    setTooltip ("Drag to give one side more room.  Double-click: default position.");
+    setTooltip ("ドラッグして一方を広げます。  ダブルクリック：デフォルト位置に戻します。");
 }
 
 void PaneDivider::paint (juce::Graphics& g)
@@ -996,8 +996,8 @@ public:
     juce::String getTooltip() override
     {
         if (hoverTrash < 0) return {};
-        if (! owner.canRemoveInReorder (group)) return group == 0 ? "The last input stays" : "The last hardware output stays";
-        return "Delete this channel\nIt is removed when you click Done; Discard brings it back.";
+        if (! owner.canRemoveInReorder (group)) return group == 0 ? "最後の入力は削除できません" : "最後のハードウェア出力は削除できません";
+        return "このチャンネルを削除\n「完了」をクリックすると削除されます。「破棄」で元に戻ります。";
     }
 
     void paint (juce::Graphics& g) override
@@ -1139,8 +1139,8 @@ public:
             b->centred = true;
         }
         done.active = true;
-        discard.setTooltip ("Leave without changing the order (Esc)");
-        done.setTooltip ("Apply the new order");
+        discard.setTooltip ("順序を変更せずに終了します (Esc)");
+        done.setTooltip ("新しい順序を適用");
         discard.onClick = [this] { if (owner.onReorderDiscard) owner.onReorderDiscard(); };
         done.onClick = [this] { if (owner.onReorderDone) owner.onReorderDone(); };
     }
@@ -1155,14 +1155,14 @@ public:
         auto text = getLocalBounds().reduced (14, 0).withRight (discard.getX() - 12);
         g.setColour (theme::learn);
         g.setFont (theme::font (13.5f, true));
-        const juce::String title ("Change Order");
+        const juce::String title ("順序の変更");
         const int tw = juce::GlyphArrangement::getStringWidthInt (g.getCurrentFont(), title);
         g.drawText (title, text.removeFromLeft (tw + 14), juce::Justification::centredLeft);
         g.setColour (theme::text);
         g.setFont (theme::font (12.5f));
-        g.drawFittedText (juce::String (owner.shownRows ? "Drag the channels up or down" : "Drag the channels sideways")
-                              + " into the new order (inputs, hardware and virtual outputs each keep their group), "
-                                "or delete them with the trash can. Nothing changes before Done.",
+        g.drawFittedText (juce::String (owner.shownRows ? "チャンネルを上下にドラッグして" : "チャンネルを左右にドラッグして")
+                              + "新しい順序に並べ替え（入力、ハードウェア出力、仮想出力はそれぞれのグループ内のみ）、"
+                                "またはゴミ箱で削除してください。「完了」までは何も変更されません。",
                           text, juce::Justification::centredLeft, 2, 0.85f);
     }
 
@@ -1176,7 +1176,7 @@ public:
 
 private:
     StripArea& owner;
-    Chip discard { "Discard", theme::text }, done { "Done", theme::good };
+    Chip discard { "破棄", theme::text }, done { "完了", theme::good };
 };
 
 //==============================================================================
@@ -1306,13 +1306,13 @@ public:
             for (int b = 0; b < kMaxBuses; ++b)
                 if (e.isBusActive (b) && in.route[(size_t) b] != nullptr && in.route[(size_t) b]->get() > 0.5f)
                     to.add (e.buses[(size_t) b].name.isNotEmpty() ? e.buses[(size_t) b].name : busLabel (b));
-            t << "\n" << (to.isEmpty() ? juce::String ("not routed") : "-> " + to.joinIntoString (", "));
+            t << "\n" << (to.isEmpty() ? juce::String ("ルーティングなし") : "-> " + to.joinIntoString (", "));
         }
         else
             t << busLabel (sel - kMaxInputs) << "  " << e.buses[(size_t) (sel - kMaxInputs)].name;
-        if (cells[(size_t) k].mute) t << "\nmuted";
-        if (cells[(size_t) k].solo) t << "\nsolo";
-        return t + "\nClick: select.  Double-click: show the strips again.";
+        if (cells[(size_t) k].mute) t << "\nミュート中";
+        if (cells[(size_t) k].solo) t << "\nソロ";
+        return t + "\nクリック：選択します。  ダブルクリック：ストリップを再表示します。";
     }
 
     /** Lines of cells the horizontal rows need at this width. */
@@ -1384,9 +1384,9 @@ public:
 
     void updateTooltip()
     {
-        if (pin) setTooltip (isOn() ? "Pinned: always shown in full, the other groups scroll. Click to unpin."
-                                    : "Pin: always show this group in full, the other groups scroll.");
-        else     setTooltip (isOn() ? "Show the strips again" : "Collapse to a narrow summary (level, mute, solo of each channel)");
+        if (pin) setTooltip (isOn() ? "ピン留め済みです。常に全体が表示され、他のグループはスクロールします。クリックでピン留めを解除します。"
+                                    : "ピン留め：このグループを常に全体表示し、他のグループをスクロールさせます。");
+        else     setTooltip (isOn() ? "ストリップを再表示" : "各チャンネルのレベル、ミュート、ソロだけの細い概要に折りたたみます");
         repaint();
     }
 
@@ -1797,9 +1797,9 @@ void StripArea::placeStrips (int group, juce::Component* except, bool animated)
 
 StripArea::StripArea (UiContext& c) : ctx (c)
 {
-    sections[0] = { "Inputs", "Inputs", theme::accentIn };
-    sections[1] = { "Hardware Outputs", "Hardware", theme::accentHw };
-    sections[2] = { "Virtual Outputs", "Virtual", theme::accentVirt };
+    sections[0] = { "入力", "入力", theme::accentIn };
+    sections[1] = { "ハードウェア出力", "ハードウェア", theme::accentHw };
+    sections[2] = { "仮想出力", "仮想", theme::accentVirt };
     setWantsKeyboardFocus (true);              // Esc ends a caption selection
     setMouseClickGrabsKeyboardFocus (false);   // focus only then
     addMouseListener (&clickElsewhere, true);
@@ -1810,9 +1810,9 @@ StripArea::StripArea (UiContext& c) : ctx (c)
         addChildComponent (*collapseTools[g]);
         addChildComponent (*pinTools[g]);
     }
-    addIn.setTooltip ("Add an input channel");
-    addHw.setTooltip ("Add a hardware output (H bus)");
-    addVirt.setTooltip ("Add a virtual output (V bus)");
+    addIn.setTooltip ("入力チャンネルを追加します。");
+    addHw.setTooltip ("ハードウェア出力（Hバス）を追加します。");
+    addVirt.setTooltip ("仮想出力（Vバス）を追加します。");
     for (int g = 0; g < kGroups; ++g)
     {
         addButtons[g]->onClick = [this, g] { if (ctx.addChannel) ctx.addChannel (g); };
@@ -2106,8 +2106,8 @@ void StripArea::paintRowCaptions (juce::Graphics& g, int pane)
         const auto& cap = sections[0].caption;
         g.setColour (theme::busColour (selBus));
         g.setFont (theme::font (11.5f, true));
-        g.drawFittedText ("FADERS = LEVEL ON " + busLabel (selBus)
-                              + (monBus >= 0 ? "   (monitoring on " + busLabel (monBus) + ")" : juce::String()),
+        g.drawFittedText ("フェーダーレベル対象：" + busLabel (selBus)
+                              + (monBus >= 0 ? "   (モニタリング中：" + busLabel (monBus) + ")" : juce::String()),
                           juce::Rectangle<int> (cap.getRight() + 6, cap.getY(), juce::jmax (0, paneOf (0).getContent().getWidth() - cap.getRight() - 6 - kPad), kRowCaption),
                           juce::Justification::centredLeft, 1, 0.8f);
     }
@@ -2535,8 +2535,8 @@ void StripArea::paint (juce::Graphics& g)
         const int x = sections[0].caption.getRight() + 6;
         g.setColour (theme::busColour (selBus));
         g.setFont (theme::font (11.5f, true));
-        g.drawFittedText ("FADERS = LEVEL ON " + busLabel (selBus)
-                              + (monBus >= 0 ? "   (monitoring on " + busLabel (monBus) + ")" : juce::String()),
+        g.drawFittedText ("フェーダーレベル対象：" + busLabel (selBus)
+                              + (monBus >= 0 ? "   (モニタリング中：" + busLabel (monBus) + ")" : juce::String()),
                           juce::Rectangle<int> (x, top, juce::jmax (0, juce::jmin (paneOf (0).getRight(), sections[1].caption.getX()) - x - 4), kCaptionHeight),
                           juce::Justification::centredLeft, 1, 0.8f);
     }

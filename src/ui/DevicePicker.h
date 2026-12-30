@@ -9,7 +9,7 @@ namespace hydra
     cables, Windows devices, per-app capture, loopback), the devices of that kind and their channels (stereo pairs,
     mono channels). Only what fits the channel is offered: hardware outputs (A) get hardware, virtual outputs (B)
     software, Hydra's own cables never show up as Windows devices; Windows devices in one mode only (Low Latency)
-    unless the expert setting shows all three. "Show all devices" lifts these filters. Devices and channels other
+    unless the expert setting shows all three. "すべてのデバイスを表示" lifts these filters. Devices and channels other
     channels use are marked with their codes. Inputs can capture several apps at once (tick them). Below them a short explanation of the chosen kind (latency, exclusivity).
     A click on a channel applies it right away and the window stays open (to try another one); a double-click
     applies and closes it. Columns that lead to the current choice carry a dot, the current channel a tick.
@@ -72,8 +72,8 @@ private:
     std::unique_ptr<List> catList, devList, optList;
     juce::Viewport catView, devView, optView;
     InfoButton hint;   // what the chosen kind of connection means (latency, exclusivity)
-    juce::TextButton refresh { "Refresh" }, done { "Done" };
-    juce::ToggleButton showAll { "Show all devices" };   // lifts the filters (prefs.pickerShowAll)
+    juce::TextButton refresh { "更新" }, done { "完了" };
+    juce::ToggleButton showAll { "すべてのデバイスを表示" };   // lifts the filters (prefs.pickerShowAll)
     juce::Rectangle<int> headerArea, columnTitles[3];
 };
 } // namespace hydra

@@ -310,7 +310,7 @@ private:
     StripArea strips;
     Inspector inspector;
     std::unique_ptr<SceneSidebar> sceneBar;   // scene panel at the right edge (prefs.scenePanel); sceneTab folds it in / out
-    BrowserTab sceneTab { "SCENES", true, juce::Colour(), "Scenes: snapshots of the mixer, recall with a click (Ctrl+Alt+S)" };
+    BrowserTab sceneTab { "シーン", true, juce::Colour(), "シーン：ミキサーのスナップショット。クリックで呼び出せます（Ctrl+Alt+S）" };
     bool scenePanelOpen() const;
     float sceneShown = -1.0f, sceneGlideFrom = 0.0f;       // 0 = folded in .. 1 = out (glides)
     double sceneGlideStart = 0.0;

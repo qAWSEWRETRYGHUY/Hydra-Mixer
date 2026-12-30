@@ -144,7 +144,7 @@ class AudioTab final : public SettingsPage, private juce::Timer
 public:
     AudioTab (UiContext& c, std::function<void()> changed)
         : ctx (c), onChanged (std::move (changed)),
-          monOn (c, *c.engine.monOn, "Monitor selected bus", theme::learn),
+          monOn (c, *c.engine.monOn, "選択中のバスをモニターする", theme::learn),
           monBus (c, *c.engine.monBus, theme::accentHw, activeHwLabels (c.engine), activeHwValues (c.engine))
     {
         for (auto* l : { &typeL, &devL, &rateL, &bufL }) { addAndMakeVisible (l); styleLabel (*l); }
@@ -154,29 +154,29 @@ public:
         addAndMakeVisible (status);
         styleLabel (status, false);
         status.setJustificationType (juce::Justification::topLeft);
-        addHeading (masterH, "Master device",
-                    "The master device is the clock of the whole mixer. All of its inputs/outputs are "
-                    "processed with zero extra buffering. Use an ASIO driver here for the lowest possible "
-                    "latency; every other device is synchronised automatically with an adaptive, "
-                    "self-tuning drift compensator.");
-        addHeading (statusH, "Status");
-        addHeading (devicesH, "Other devices", "A device that was unplugged or not there at startup is opened again as soon as it is back "
-                                               "(checked every 3 s). Off: choose it again or use Tools > Restart Audio Engine.\n\n"
-                                               "Windows devices are offered in one mode by default, Low Latency (shared), which suits "
-                                               "almost everything. The expert option adds Exclusive and Shared.");
-        addHeading (monH, "Monitoring (SEL)", "Press SEL on a bus: the input faders then set each input's level on that bus only.\n\n"
-                                              "With monitoring on, the selected bus is heard on the monitor output - its normal mix is muted "
-                                              "while monitoring, so you hear only the monitored bus (through the monitor bus's EQ, fader and limiter). "
-                                              "Press SEL again to return to normal.");
-        bindPref (ctx, reconnect, &Session::AppPrefs::autoReconnect,  "Reconnect devices automatically when they are back");
-        bindPref (ctx, expertModes, &Session::AppPrefs::expertDeviceModes, "Show all Windows audio modes in the device selection (expert)",
-                  "Off: Windows devices are offered in one mode only, Low Latency (shared), which suits almost everything. "
-                  "On: also Exclusive (lowest latency, blocks the device for other apps) and Shared (compatibility).");
-        bindPref (ctx, glitchRestart, &Session::AppPrefs::autoRestartOnGlitch, "Restart the audio engine automatically when the sound keeps crackling",
-                  "Hydra watches for glitches: blocks that were not ready in time, overloads the ASIO driver reports, and dropouts "
-                  "on any device. When they keep coming (6 of 10 seconds), it restarts the audio engine like Tools > Restart "
-                  "Audio Engine: a short gap in the sound. At most once a minute and three times in 15 minutes. "
-                  "Crackle that happens inside a driver without Hydra noticing cannot be caught; hydra.log tells what Hydra saw.");
+        addHeading (masterH, "マスターデバイス",
+                    "マスターデバイスはミキサー全体のクロックです。そのすべての入出力は、"
+                    "追加のバッファリングなしで処理されます。可能な限り低いレイテンシーのため、ここではASIOドライバーを使用してください。"
+                    "その他のデバイスは、適応型で自己調整するドリフト補正により自動的に同期されます"
+                    "。");
+        addHeading (statusH, "ステータス");
+        addHeading (devicesH, "その他のデバイス", "取り外されていたデバイスや起動時になかったデバイスは、戻ってきたらすぐに再度開かれます"
+                                               "（3秒ごとに確認）。オフの場合: 再度選択するか、「ツール > オーディオエンジンを再起動」を使用してください。\n\n"
+                                               "Windowsデバイスは既定で1つのモード、低レイテンシー（共有）で提供され、"
+                                               "ほぼすべての用途に適しています。エキスパートオプションでは、排他と共有が追加されます。");
+        addHeading (monH, "モニタリング（SEL）", "バスのSELを押すと、入力フェーダーでそのバスだけに対する各入力のレベルを設定できます。\n\n"
+                                              "モニタリングをオンにすると、選択したバスがモニター出力で聞こえます。通常のミックスはモニタリング中ミュートされるため、"
+                                              "モニター対象のバスだけが聞こえます（モニターバスのEQ、フェーダー、リミッターを通ります）。"
+                                              "通常に戻るには、もう一度SELを押してください。");
+        bindPref (ctx, reconnect, &Session::AppPrefs::autoReconnect,  "デバイスが戻ったら自動的に再接続する");
+        bindPref (ctx, expertModes, &Session::AppPrefs::expertDeviceModes, "デバイス選択にすべてのWindowsオーディオモードを表示する（エキスパート）",
+                  "オフ: Windowsデバイスは1つのモード、低レイテンシー（共有）でのみ提供され、ほぼすべての用途に適しています。"
+                  "オン: 排他（最低レイテンシー、他のアプリからデバイスを使用できなくなります）と共有（互換性用）も表示されます。");
+        bindPref (ctx, glitchRestart, &Session::AppPrefs::autoRestartOnGlitch, "音のノイズが続く場合にオーディオエンジンを自動的に再起動する",
+                  "Hydraはグリッチを監視します。時間内に準備できなかったブロック、ASIOドライバーが報告するオーバーロード、"
+                  "各デバイスのドロップアウトです。繰り返し発生する場合（10秒中6秒）、「ツール > オーディオエンジンを再起動」と同じように再起動します。"
+                  "その際、音が短く途切れます。最大で1分に1回、15分間に3回までです。"
+                  "Hydraが検知できないドライバー内部のノイズは捕捉できません。Hydraが検知した内容はhydra.logに記録されます。");
         for (auto* b : std::initializer_list<juce::Component*> { &reconnect, &glitchRestart, &expertModes, &monOn, &monBus, &monBusL }) addAndMakeVisible (b);
         styleLabel (monBusL);
 
@@ -264,10 +264,10 @@ private:
         if (rateBox.getSelectedId() == 0) rateBox.setSelectedItemIndex (0, juce::dontSendNotification);
 
         bufBox.clear (juce::dontSendNotification);
-        bufBox.addItem ("Device default", 100000);
+        bufBox.addItem ("デバイスの既定値", 100000);
         const double sr = juce::jmax (1, rateBox.getSelectedId());
         for (auto s : sizes)
-            bufBox.addItem (juce::String (s) + " samples  (" + juce::String (1000.0 * s / sr, 2) + " ms)", s);
+            bufBox.addItem (juce::String (s) + " サンプル  (" + juce::String (1000.0 * s / sr, 2) + " ms)", s);
         bufBox.setSelectedId (same ? dev->getCurrentBufferSizeSamples() : 100000, juce::dontSendNotification);
         if (bufBox.getSelectedId() == 0) bufBox.setSelectedId (100000, juce::dontSendNotification);
     }
@@ -281,7 +281,7 @@ private:
         cfg.bufferSize = bufBox.getSelectedId() == 100000 ? 0 : bufBox.getSelectedId();
         const auto err = ctx.engine.setMasterConfig (cfg);
         if (err.isNotEmpty())
-            dialog::message (this, dialog::Kind::warning, "Audio device", err);
+            dialog::message (this, dialog::Kind::warning, "オーディオデバイス", err);
         loadCurrent();
         if (onChanged) onChanged();
     }
@@ -294,24 +294,24 @@ private:
         auto& e = ctx.engine;
         juce::String s;
         if (auto* d = e.getMasterDevice())
-            s << "Running: " << d->getName() << "  |  " << (int) e.getSampleRate() << " Hz  |  "
-              << d->getCurrentBufferSizeSamples() << " samples\nIn + out latency ~" << juce::String (e.getMasterLatencyMs(), 2)
-              << " ms  |  DSP load " << juce::String (loadMeter.update (e) * 100.0f, 1) << " % (peak "
+            s << "実行中: " << d->getName() << "  |  " << (int) e.getSampleRate() << " Hz  |  "
+              << d->getCurrentBufferSizeSamples() << " サンプル\n入出力レイテンシー 約" << juce::String (e.getMasterLatencyMs(), 2)
+              << " ms  |  DSP負荷 " << juce::String (loadMeter.update (e) * 100.0f, 1) << " % (ピーク "
               << juce::String (e.getPeakLoad() * 100.0f, 0) << " %)";
         else
-            s << "Stopped. " << e.getLastError();
+            s << "停止しています: " << e.getLastError();
         status.setText (s, juce::dontSendNotification);
     }
 
     UiContext& ctx;
     std::function<void()> onChanged;
-    juce::Label typeL { {}, "Driver" }, devL { {}, "Device" }, rateL { {}, "Sample rate" }, bufL { {}, "Buffer size" };
+    juce::Label typeL { {}, "ドライバー" }, devL { {}, "デバイス" }, rateL { {}, "サンプルレート" }, bufL { {}, "バッファサイズ" };
     juce::ComboBox typeBox, devBox, rateBox, bufBox;
-    juce::TextButton apply { "Apply / Restart" }, panel { "ASIO Control Panel" };
+    juce::TextButton apply { "適用 / 再起動" }, panel { "ASIOコントロールパネル" };
     juce::Label status;
     Heading masterH, statusH, devicesH, monH;
     juce::ToggleButton reconnect, glitchRestart, expertModes;
-    juce::Label monBusL { {}, "Monitor output" };
+    juce::Label monBusL { {}, "モニター出力" };
     Switch monOn;
     ChoiceSegments monBus;
 };
@@ -325,16 +325,16 @@ public:
         addAndMakeVisible (outL); styleLabel (outL);
         addAndMakeVisible (outBox);
         addAndMakeVisible (refresh);
-        addHeading (inH, "Controllers (MIDI inputs)",
-                    "MIDI learn: right-click ANY control in the mixer and choose \"MIDI Learn\", "
-                    "or enable MIDI Learn Mode in the Tools menu (wrench) and click controls one after another, moving a "
-                    "hardware knob/fader/button after each click. Buttons toggle, faders/knobs track absolute "
-                    "values (Pitch-Bend faders supported).");
-        addHeading (feedbackH, "Feedback", "Sends the values back to the controller: LEDs light up, motor faders move.");
-        addHeading (ledH, "LED feedback profile",
-                    "Pad colours by velocity. Active = button on, Inactive = mapped but off, Unbound = no mapping, "
-                    "Muted row = unbound pads in a row whose channel is muted. APC mini mk1: 0 off, 1 green, 3 red, "
-                    "5 yellow (2 / 4 / 6 = blinking).");
+        addHeading (inH, "コントローラー（MIDI入力）",
+                    "MIDIラーン: ミキサーの任意のコントロールを右クリックして \"MIDIラーン\" を選ぶか、"
+                    "ツールメニュー（レンチ）でMIDIラーンモードを有効にしてコントロールを次々にクリックし、クリックのたびに"
+                    "ハードウェアのノブ／フェーダー／ボタンを動かしてください。ボタンはトグル、フェーダー／ノブは絶対値を追従します"
+                    "（ピッチベンドフェーダーに対応）。");
+        addHeading (feedbackH, "フィードバック", "値をコントローラーへ送り返します。LEDが点灯し、モーターフェーダーが動きます。");
+        addHeading (ledH, "LEDフィードバックプロファイル",
+                    "ベロシティによるパッドの色です。アクティブ = ボタンがオン、非アクティブ = 割り当て済みだがオフ、未割り当て = 割り当てなし、"
+                    "ミュート行 = チャンネルがミュートされた行の未割り当てパッドです。APC mini mk1: 0 オフ、1 緑、3 赤、"
+                    "5 黄（2 / 4 / 6 = 点滅）。");
         refresh.onClick = [this] { rebuild(); };
         outBox.onChange = [this]
         {
@@ -345,14 +345,14 @@ public:
         addAndMakeVisible (faderTop);
         faderTop.setToggleState (ctx.midi.getFaderTopAt0dB(), juce::dontSendNotification);
         faderTop.onClick = [this] { ctx.midi.setFaderTopAt0dB (faderTop.getToggleState()); };
-        faderTop.setTooltip ("Applies to all channel, bus and send faders mapped to MIDI (now and when learned later). "
-                             "Single faders can still be calibrated with right-click > MIDI Range.");
+        faderTop.setTooltip ("MIDIに割り当てられたすべてのチャンネル、バス、センドのフェーダーに適用されます（現在割り当て済みのものと、今後ラーンするもの）。"
+                             "個別のフェーダーは、右クリック > MIDI Rangeで引き続き調整できます。");
 
         addAndMakeVisible (ledL); styleLabel (ledL);
         addAndMakeVisible (ledBox);
         const auto presets = LedProfile::presets();
         for (int i = 0; i < (int) presets.size(); ++i) ledBox.addItem (presets[(size_t) i].name, i + 1);
-        ledBox.addItem ("Custom", 100);
+        ledBox.addItem ("カスタム", 100);
         ledBox.onChange = [this]
         {
             const auto presets = LedProfile::presets();
@@ -363,7 +363,7 @@ public:
                 loadLed();
             }
         };
-        static const char* names[] = { "First note", "Last note", "Row size", "Channel", "Active", "Inactive", "Unbound", "Muted row" };
+        static const char* names[] = { "最初のノート", "最後のノート", "行のサイズ", "チャンネル", "アクティブ", "非アクティブ", "未割り当て", "ミュート行" };
         for (int i = 0; i < 8; ++i)
         {
             auto& f = fields[(size_t) i];
@@ -404,7 +404,7 @@ public:
         p.firstNote = val (0, 0, 127); p.lastNote = val (1, 0, 127); p.rowSize = val (2, 1, 127); p.channel = val (3, 1, 16);
         p.velOn = val (4, 0, 127); p.velOff = val (5, 0, 127); p.velUnbound = val (6, 0, 127); p.velMuted = val (7, 0, 127);
         p.grid = true;
-        p.name = "Custom";
+        p.name = "カスタム";
         juce::Component::SafePointer<MidiTab> safe (this);
         juce::MessageManager::callAsync ([safe, p] { if (safe != nullptr) { safe->ctx.midi.setLedProfile (p); safe->loadLed(); } });
     }
@@ -423,7 +423,7 @@ public:
             toggles.push_back (std::move (t));
         }
         outBox.clear (juce::dontSendNotification);
-        outBox.addItem ("None", 1);
+        outBox.addItem ("なし", 1);
         int id = 2;
         for (auto& info : ctx.midi.availableOutputs())
         {
@@ -465,20 +465,20 @@ public:
         {
             g.setColour (theme::textFaint);
             g.setFont (theme::font (12.5f));
-            g.drawText ("No MIDI input devices found.", noDevices, juce::Justification::centredLeft);
+            g.drawText ("MIDI入力デバイスが見つかりません。", noDevices, juce::Justification::centredLeft);
         }
     }
 
 private:
     UiContext& ctx;
-    juce::Label outL { {}, "Output" };
+    juce::Label outL { {}, "出力" };
     juce::ComboBox outBox;
-    juce::TextButton refresh { "Refresh" };
-    juce::ToggleButton faderTop { "MIDI faders stop at 0 dB (instead of +12 dB)" };
+    juce::TextButton refresh { "更新" };
+    juce::ToggleButton faderTop { "MIDIフェーダーを0 dBで止める（+12 dBではなく）" };
     Heading inH, feedbackH, ledH;
     juce::Rectangle<int> noDevices;
     std::vector<std::unique_ptr<juce::ToggleButton>> toggles;
-    juce::Label ledL { {}, "Profile" };
+    juce::Label ledL { {}, "プロファイル" };
     juce::ComboBox ledBox;
     struct NumField { juce::Label caption, value; };
     std::array<NumField, 8> fields;
@@ -490,8 +490,8 @@ class PluginTab final : public SettingsPage, private juce::Timer, private juce::
 public:
     explicit PluginTab (UiContext& c) : juce::Thread ("Plugin scan"), ctx (c)
     {
-        addHeading (pathsH, "VST3 search folders", "One folder per line. Scanning looks for VST3 plugins in these folders "
-                                                   "and their subfolders. Plugins that crash during a scan are blacklisted automatically.");
+        addHeading (pathsH, "VST3検索フォルダー", "1行に1フォルダーを指定します。スキャンでは、これらのフォルダーと"
+                                                   "そのサブフォルダー内のVST3プラグインを探します。スキャン中にクラッシュしたプラグインは自動的にブラックリストに入ります。");
         addAndMakeVisible (paths);
         paths.setMultiLine (true);
         paths.setReturnKeyStartsNewLine (true);
@@ -508,7 +508,7 @@ public:
             progress = 0.0;
             startThread();
             startTimerHz (10);
-            scan.setButtonText ("Cancel");
+            scan.setButtonText ("キャンセル");
         };
         updateStatus();
     }
@@ -544,12 +544,12 @@ private:
     {
         {
             const juce::ScopedLock sl (nameLock);
-            status.setText ("Scanning: " + current, juce::dontSendNotification);
+            status.setText ("スキャン中: " + current, juce::dontSendNotification);
         }
         if (! isThreadRunning())
         {
             stopTimer();
-            scan.setButtonText ("Scan for plugins");
+            scan.setButtonText ("プラグインをスキャン");
             progress = 1.0;
             updateStatus();
         }
@@ -557,14 +557,14 @@ private:
 
     void updateStatus()
     {
-        status.setText (juce::String (ctx.engine.pluginHost.known.getNumTypes()) + " plugins known. Plugins that crash "
-                        "during a scan are blacklisted automatically.", juce::dontSendNotification);
+        status.setText (juce::String (ctx.engine.pluginHost.known.getNumTypes()) + " 件のプラグインが認識されています。スキャン中にクラッシュしたプラグインは"
+                        "自動的にブラックリストに入ります。", juce::dontSendNotification);
     }
 
     UiContext& ctx;
     Heading pathsH;
     juce::TextEditor paths;
-    juce::TextButton scan { "Scan for plugins" };
+    juce::TextButton scan { "プラグインをスキャン" };
     double progress = 0.0;
     juce::ProgressBar bar { progress };
     juce::Label status;
@@ -581,14 +581,14 @@ public:
     VoicemeeterSection (UiContext& c, std::function<void()> changed) : ctx (c), onChanged (std::move (changed))
     {
         addAndMakeVisible (title);
-        title.setText ("IMPORT FROM VOICEMEETER", juce::dontSendNotification);
+        title.setText ("VOICEMEETERからインポート", juce::dontSendNotification);
         title.setFont (theme::font (12.0f, true));
         title.setColour (juce::Label::textColourId, theme::textDim);
         title.setBorderSize ({});
         addAndMakeVisible (hint);
-        hint.setText ("Import from Voicemeeter\nReads a Voicemeeter (Potato) settings XML (Voicemeeter: Menu -> Save Settings) and takes over "
-                      "devices, ASIO channel patches, names, routing, faders, EQ, gate, compressor, denoiser and the "
-                      "MIDI mapping.\n\nClose Voicemeeter first so the ASIO driver is free. Your current Hydra settings are replaced.");
+        hint.setText ("Voicemeeterからインポート\nVoicemeeter（Potato）の設定XML（Voicemeeter: Menu -> Save Settings）を読み込み、"
+                      "デバイス、ASIOチャンネルパッチ、名前、ルーティング、フェーダー、EQ、ゲート、コンプレッサー、デノイザー、"
+                      "MIDIマッピングを引き継ぎます。\n\nASIOドライバーを解放するため、先にVoicemeeterを閉じてください。現在のHydra設定は置き換えられます。");
         addAndMakeVisible (files);
         addAndMakeVisible (browse);
         addAndMakeVisible (import);
@@ -598,7 +598,7 @@ public:
         report.setFont (theme::mono (12.0f));
 
         // Looking through Documents can take long (OneDrive): in the background, the window opens at once.
-        files.setTextWhenNothingSelected ("Looking for Voicemeeter settings in Documents...");
+        files.setTextWhenNothingSelected ("ドキュメントでVoicemeeter設定を探しています...");
         juce::Component::SafePointer<VoicemeeterSection> safe (this);
         juce::Thread::launch ([safe]
         {
@@ -613,7 +613,7 @@ public:
 
         browse.onClick = [this]
         {
-            chooser = std::make_unique<juce::FileChooser> ("Voicemeeter settings", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory), "*.xml");
+            chooser = std::make_unique<juce::FileChooser> ("Voicemeeter設定", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory), "*.xml");
             chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& fc)
             {
                 const auto f = fc.getResult();
@@ -663,7 +663,7 @@ private:
             files.addItem (names[i], candidates.size());
         }
         if (! hadSelection && ! found.isEmpty()) files.setSelectedId (candidates.size() - found.size() + 1, juce::dontSendNotification);
-        if (candidates.isEmpty()) files.setTextWhenNothingSelected ("No Voicemeeter XML found in Documents - use Browse");
+        if (candidates.isEmpty()) files.setTextWhenNothingSelected ("ドキュメントにVoicemeeter XMLが見つかりません。「参照」を使ってください");
     }
 
     UiContext& ctx;
@@ -671,7 +671,7 @@ private:
     juce::Label title;
     InfoButton hint;
     juce::ComboBox files;
-    juce::TextButton browse { "Browse..." }, import { "Import" };
+    juce::TextButton browse { "参照..." }, import { "インポート" };
     juce::TextEditor report;
     juce::Array<juce::File> candidates;
     std::unique_ptr<juce::FileChooser> chooser;
@@ -692,12 +692,12 @@ public:
     {
         addAndMakeVisible (voicemeeter);
         addAndMakeVisible (status); styleLabel (status); status.setJustificationType (juce::Justification::topLeft);
-        addHeading (exportH, "Export / Import Settings",
-                    "Saves everything (devices, routing, names, faders, EQ, dynamics, denoiser, plugins, MIDI map, "
-                    "keyboard shortcuts) to one file, e.g. to move it to another PC or keep it safe before an update.");
-        addHeading (backupH, "Automatic Backups",
-                    "Hydra keeps a copy of your settings at every start and before every import (newest "
-                    + juce::String (Session::kMaxBackups) + "). An unreadable settings file is never overwritten.");
+        addHeading (exportH, "設定のエクスポート / インポート",
+                    "すべて（デバイス、ルーティング、名前、フェーダー、EQ、ダイナミクス、デノイザー、プラグイン、MIDIマップ、"
+                    "キーボードショートカット）を1つのファイルに保存します。別のPCへの移行や、アップデート前の保管などに使えます。");
+        addHeading (backupH, "自動バックアップ",
+                    "Hydraは、起動時とインポート前に毎回設定のコピーを保持します（最新"
+                    + juce::String (Session::kMaxBackups) + "件）。読み取れない設定ファイルが上書きされることはありません。");
         addHeading (vmH, {});   // only the line above the Voicemeeter import (it has its own title)
         for (auto* b : { &exportButton, &importButton, &restoreButton, &folderButton }) addAndMakeVisible (b);
         addAndMakeVisible (backups);
@@ -705,7 +705,7 @@ public:
         exportButton.onClick = [this] { exportSettings(); };
         importButton.onClick = [this]
         {
-            chooser = std::make_unique<juce::FileChooser> ("Import Hydra settings", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory), "*.xml");
+            chooser = std::make_unique<juce::FileChooser> ("Hydra設定をインポート", juce::File::getSpecialLocation (juce::File::userDocumentsDirectory), "*.xml");
             chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                                   [this] (const juce::FileChooser& fc) { if (fc.getResult().existsAsFile()) confirmAndLoad (fc.getResult()); });
         };
@@ -761,7 +761,7 @@ private:
             backups.addItem (d.substring (8, 10) + "." + d.substring (5, 7) + "." + d.substring (0, 4) + "  " + t
                              + "      " + reason.replaceCharacter ('-', ' '), files.size());
         }
-        if (files.isEmpty()) backups.setTextWhenNothingSelected ("No backups yet");
+        if (files.isEmpty()) backups.setTextWhenNothingSelected ("バックアップはまだありません");
         else backups.setSelectedId (1, juce::dontSendNotification);
         restoreButton.setEnabled (! files.isEmpty());
     }
@@ -769,7 +769,7 @@ private:
     void exportSettings()
     {
         const auto name = "Hydra Settings " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d") + ".xml";
-        chooser = std::make_unique<juce::FileChooser> ("Export Hydra settings",
+        chooser = std::make_unique<juce::FileChooser> ("Hydra設定をエクスポート",
                                                        juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile (name), "*.xml");
         chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                                   | juce::FileBrowserComponent::warnAboutOverwriting,
@@ -779,7 +779,7 @@ private:
             if (f == juce::File() || ctx.session == nullptr) return;
             if (! f.hasFileExtension ("xml")) f = f.withFileExtension ("xml");
             const bool ok = ctx.session->exportTo (f);
-            status.setText (ok ? "Exported to " + f.getFullPathName() : "Export FAILED: cannot write " + f.getFullPathName(),
+            status.setText (ok ? "エクスポート先: " + f.getFullPathName() : "エクスポート失敗: 書き込めません: " + f.getFullPathName(),
                             juce::dontSendNotification);
         });
     }
@@ -789,18 +789,18 @@ private:
         if (ctx.session == nullptr) return;
         if (! Session::isSessionFile (f))
         {
-            status.setText (f.getFileName() + " is not a Hydra Mixer settings file - nothing changed.", juce::dontSendNotification);
+            status.setText (f.getFileName() + " はHydra Mixerの設定ファイルではありません。何も変更されていません。", juce::dontSendNotification);
             return;
         }
         juce::Component::SafePointer<BackupTab> safe (this);
-        dialog::confirm (this, dialog::Kind::warning, "Load settings?",
-            "Replace all current settings with\n" + f.getFullPathName() + "\n\nYour current settings are backed up first.",
-            "Load", [safe, f]
+        dialog::confirm (this, dialog::Kind::warning, "設定を読み込みますか?",
+            "現在の設定をすべて次で置き換えます:\n" + f.getFullPathName() + "\n\n現在の設定は先にバックアップされます。",
+            "読み込む", [safe, f]
             {
                 if (safe == nullptr) return;
                 juce::String err;
                 const bool ok = safe->ctx.session->importFrom (f, err);
-                safe->status.setText (ok ? "Loaded " + f.getFileName() + "  (previous settings are in the backup list)" : err,
+                safe->status.setText (ok ? "読み込みました: " + f.getFileName() + "  （以前の設定はバックアップ一覧にあります）" : err,
                                       juce::dontSendNotification);
                 safe->reloadList();
                 if (ok && safe->onReplaced) safe->onReplaced();
@@ -811,8 +811,8 @@ private:
     std::function<void()> onReplaced;
     juce::Label status;
     Heading exportH, backupH, vmH;
-    juce::TextButton exportButton { "Export Settings..." }, importButton { "Import Settings..." },
-                     restoreButton { "Restore" }, folderButton { "Open Folder" };
+    juce::TextButton exportButton { "設定をエクスポート..." }, importButton { "設定をインポート..." },
+                     restoreButton { "復元" }, folderButton { "フォルダーを開く" };
     juce::ComboBox backups;
     juce::Array<juce::File> files;
     std::unique_ptr<juce::FileChooser> chooser;
@@ -826,21 +826,21 @@ public:
     CablesTab (UiContext& c, std::function<void()> changed) : ctx (c), onChanged (std::move (changed))
     {
         addHeading (vacH, "Virtual Audio Cable",
-                    "Hydra sets up Virtual Audio Cable itself: each input or bus that uses a virtual cable gets one of its "
-                    "own (device picker > Virtual Cable). Adding or removing cables restarts the driver.", false);
-        addHeading (cablesH, "Detected virtual cables",
-                    "Software inputs without a driver of our own:\n"
-                    "  1) Per-app capture: choose \"Application\" in a strip's source menu (e.g. Spotify.exe). "
-                    "Works with any app, no install. To avoid hearing the app twice, set its output in "
-                    "Windows (Settings > Sound > Volume mixer) to a device you don't listen to.\n"
-                    "  2) Virtual cables (signed drivers, Secure Boot stays on): free VB-Cable (vb-audio.com/Cable, "
-                    "up to 5 cables with A+B / C+D) or Virtual Audio Cable (vac.muzychenko.net, any number; Hydra adds cables itself). "
-                    "Apps play into the cable's playback side, Hydra records the other side. For V buses it's reversed.");
-        addHeading (renameH, "Names in Windows",
-                    "Hydra names each Virtual Audio Cable it uses after its channel (\"Hydra In 2 - Discord\", \"Hydra Out 1\"), "
-                    "so apps list the cable under that name. A cable gets its old name back when no channel uses it any more. "
-                    "Other devices (VB-Cable, Voicemeeter, hardware) keep their names.\n\n"
-                    "Renaming needs administrator rights: with \"Rename without asking\" Windows asks only once.", false);
+                    "HydraはVirtual Audio Cableを自らセットアップします。仮想ケーブルを使う各入力またはバスには、専用のケーブルが割り当てられます"
+                    "（デバイスピッカー > 仮想ケーブル）。ケーブルを追加または削除するとドライバーが再起動します。", false);
+        addHeading (cablesH, "検出された仮想ケーブル",
+                    "専用ドライバーなしのソフトウェア入力:\n"
+                    "  1) アプリごとのキャプチャ: ストリップのソースメニューで \"アプリケーション\" を選びます（例: Spotify.exe）。"
+                    "どのアプリでも使え、インストールは不要です。アプリの音が二重に聞こえないよう、その出力を"
+                    "Windows（設定 > サウンド > 音量ミキサー）で、聞いていないデバイスに設定してください。\n"
+                    "  2) 仮想ケーブル（署名済みドライバー、Secure Bootはオンのまま）: 無料のVB-Cable（vb-audio.com/Cable、"
+                    "A+B / C+Dで最大5本）またはVirtual Audio Cable（vac.muzychenko.net、本数無制限。Hydraがケーブルを追加します）。"
+                    "アプリはケーブルの再生側へ再生し、Hydraは反対側を録音します。仮想バスでは逆になります。");
+        addHeading (renameH, "Windowsでの名前",
+                    "Hydraは、使用する各Virtual Audio Cableにチャンネル名を付けます（\"Hydra In 2 - Discord\"、\"Hydra Out 1\"）。"
+                    "そのため、アプリではケーブルがその名前で表示されます。どのチャンネルも使わなくなると、ケーブルは元の名前に戻ります。"
+                    "その他のデバイス（VB-Cable、Voicemeeter、ハードウェア）の名前は変わりません。\n\n"
+                    "名前の変更には管理者権限が必要です。\"確認せずに名前を変更\" を使うと、Windowsの確認は一度だけになります。", false);
         addAndMakeVisible (list);
         list.setMultiLine (true);
         list.setReadOnly (true);
@@ -849,7 +849,7 @@ public:
         addAndMakeVisible (assign);
         refresh.onClick = [this] { ctx.engine.rescanDevices(); update(); };
         assign.onClick = [this] { autoAssign(); };
-        assign.setTooltip ("Gives every input / V bus that still points to a 'Hydra Virtual' placeholder the next free cable");
+        assign.setTooltip ("'Hydra Virtual'プレースホルダーを指したままのすべての入力／仮想バスに、次の空きケーブルを割り当てます");
 
         // Virtual Audio Cable: Hydra sets the number of cables itself (VacCables)
         addChildComponent (vacState); styleLabel (vacState);
@@ -858,28 +858,28 @@ public:
         addChildComponent (vacRemove);
         addChildComponent (vacManage);
         addChildComponent (vacDirect);
-        vacDirect.setButtonText ("Connect cables directly (Kernel Streaming, cable clock synced to the master)");
-        vacDirect.setTooltip ("Hydra reads / writes Virtual Audio Cable's driver buffer itself instead of going through Windows, "
-                              "and keeps the cable's clock in step with the master: no resampling, less latency and CPU. "
-                              "Apps keep using the cable as usual. Off: WASAPI like any other Windows device.");
+        vacDirect.setButtonText ("ケーブルを直接接続する（Kernel Streaming、ケーブルのクロックをマスターに同期）");
+        vacDirect.setTooltip ("HydraはWindowsを経由せず、Virtual Audio Cableのドライバーバッファーを直接読み書きし、"
+                              "ケーブルのクロックをマスターに合わせます。リサンプリングがなく、レイテンシーとCPU使用量が減ります。"
+                              "アプリは通常どおりケーブルを使えます。オフ: 他のWindowsデバイスと同様にWASAPIを使います。");
         vacDirect.setToggleState (ctx.session == nullptr || ctx.session->prefs.vacDirect, juce::dontSendNotification);
         addChildComponent (vacHide);
-        vacHide.setButtonText ("Hide the side Hydra uses from other apps");
-        vacHide.setTooltip ("An input on \"Line 1\" records the cable's recording side: Windows then lists Line 1 only as a "
-                            "playback device, so apps can only play into it (a bus: only as a recording device). Needs the direct "
-                            "connection. Shown again when no channel uses the cable any more, or when this is switched off.");
+        vacHide.setButtonText ("Hydraが使う側を他のアプリから隠す");
+        vacHide.setTooltip ("\"Line 1\" の入力はケーブルの録音側を録音します。その場合、WindowsではLine 1は再生デバイスとしてのみ表示され、"
+                            "アプリはそこへ再生することしかできません（バスの場合は録音デバイスとしてのみ表示）。直接接続が必要です。"
+                            "どのチャンネルもケーブルを使わなくなったとき、またはこれをオフにしたときに再び表示されます。");
         vacHide.setToggleState (ctx.session == nullptr || ctx.session->prefs.vacHideOwnSide, juce::dontSendNotification);
         addChildComponent (vacHideUnused);
-        vacHideUnused.setButtonText ("Hide unused cables until a channel uses them");
-        vacHideUnused.setTooltip ("Cables no channel of Hydra uses are hidden in Windows on both sides, so apps only see the "
-                                  "cables Hydra has set up. A cable an app is streaming on right now stays visible. Hydra's "
-                                  "device picker still lists them. Needs the direct connection.");
+        vacHideUnused.setButtonText ("チャンネルが使うまで未使用のケーブルを隠す");
+        vacHideUnused.setTooltip ("Hydraのどのチャンネルも使っていないケーブルは、Windowsで両側とも隠されるため、アプリには"
+                                  "Hydraがセットアップしたケーブルだけが見えます。アプリが現在ストリーミング中のケーブルは表示されたままです。Hydraの"
+                                  "デバイスピッカーには引き続き表示されます。直接接続が必要です。");
         vacHideUnused.setToggleState (ctx.session == nullptr || ctx.session->prefs.vacHideUnused, juce::dontSendNotification);
         addChildComponent (vacAutoName);
-        vacAutoName.setButtonText ("Name cables after their channel (\"Hydra In 2\", \"Hydra Out 1\")");
-        vacAutoName.setTooltip ("A cable an input records is called \"Hydra In <input number>\" in Windows, a cable a bus plays "
-                                "into \"Hydra Out <V number>\" (a hardware bus: \"Hydra Out H1\"). It gets its old name back "
-                                "when no channel uses it any more. Renaming needs administrator rights (see \"Rename without asking\" below).");
+        vacAutoName.setButtonText ("ケーブルにチャンネル名を付ける（\"Hydra In 2\"、\"Hydra Out 1\"）");
+        vacAutoName.setTooltip ("入力が録音するケーブルはWindowsで \"Hydra In <入力番号>\" と呼ばれ、バスが再生するケーブルは"
+                                "\"Hydra Out <仮想バス番号>\" と呼ばれます（ハードウェアバス: \"Hydra Out H1\"）。どのチャンネルも使わなくなると元の名前に戻ります。"
+                                "名前の変更には管理者権限が必要です（下の \"確認せずに名前を変更\" を参照）。");
         vacAutoName.setToggleState (ctx.session == nullptr || ctx.session->prefs.vacAutoName, juce::dontSendNotification);
         auto bindPref = [this] (juce::ToggleButton& b, bool Session::AppPrefs::* field)
         {
@@ -902,20 +902,20 @@ public:
             if (ctx.prefsChanged) ctx.prefsChanged();
         };
         vacManage.onClick = [this] { if (ctx.openCableManager) ctx.openCableManager(); };
-        vacAdd.setTooltip ("Adds one cable (\"Line N (Virtual Audio Cable)\"). The driver restarts: all cables are gone for a "
-                           "moment, so apps using one may need to reconnect. Windows asks for administrator rights.");
-        vacRemove.setTooltip ("Removes the cables at the end that no channel uses and no app is playing / recording on.");
+        vacAdd.setTooltip ("ケーブルを1本追加します（\"Line N (Virtual Audio Cable)\"）。ドライバーが再起動し、すべてのケーブルが一時的に消えるため、"
+                           "使用中のアプリは再接続が必要になる場合があります。Windowsが管理者権限を求めます。");
+        vacRemove.setTooltip ("末尾にある、どのチャンネルも使っておらず、どのアプリも再生／録音していないケーブルを削除します。");
         auto report = [this] (bool, const juce::String& msg) { update (msg); if (onChanged) onChanged(); };
         vacAdd.onClick = [this, report] { if (auto* v = vac()) v->setCount (v->info().numCables + 1, report); };
         vacRemove.onClick = [this, report] { if (auto* v = vac()) v->removeUnused (report); };
 
         // Names of the cables in Windows (DeviceNamer, only Virtual Audio Cable since 13.11.)
         addChildComponent (renameSilent);
-        renameSilent.setButtonText ("Rename without asking (Windows asks once to set this up)");
-        renameSilent.setTooltip ("Renaming a device needs administrator rights. With this on, the first rename also sets up a "
-                                 "Windows task (\"Hydra Mixer Device Names\") that Hydra starts for later renames, so Windows "
-                                 "does not ask again. The task only renames audio devices; it starts this copy of Hydra Mixer "
-                                 "with administrator rights. Off: the task is removed and Windows asks each time.");
+        renameSilent.setButtonText ("確認せずに名前を変更する（設定時にWindowsが一度だけ確認します）");
+        renameSilent.setTooltip ("デバイス名の変更には管理者権限が必要です。これをオンにすると、最初の名前変更時に"
+                                 "Windowsタスク（\"Hydra Mixer Device Names\"）もセットアップされ、以降の名前変更ではHydraがそのタスクを開始するため、Windowsは"
+                                 "再度確認しません。このタスクはオーディオデバイスの名前変更のみを行い、このHydra Mixerを"
+                                 "管理者権限で開始します。オフ: タスクは削除され、Windowsは毎回確認します。");
         renameSilent.setToggleState (ctx.session == nullptr || ctx.session->prefs.renameNoPrompt, juce::dontSendNotification);
         renameSilent.onClick = [this]
         {
@@ -998,8 +998,8 @@ private:
         const auto& i = v->info();
         if (i.numCables != shownCables && ! v->isBusy()) { shownCables = i.numCables; update(); }   // changed in the Cable Manager too
         juce::String t;
-        t << i.numCables << (i.numCables == 1 ? " cable" : " cables") << " - version " << i.version << " (" << i.edition << ")";
-        if (i.restartPending) t << " - restart pending";
+        t << i.numCables << (i.numCables == 1 ? " 本のケーブル" : " 本のケーブル") << " - バージョン " << i.version << " (" << i.edition << ")";
+        if (i.restartPending) t << " - 再起動待ち";
         if (const auto st = v->status(); st.isNotEmpty()) t << juce::newLine << st;
         if (t != vacState.getText()) vacState.setText (t, juce::dontSendNotification);
         vacAdd.setEnabled (! v->isBusy() && i.edition != "lite" && i.numCables < 256);
@@ -1010,11 +1010,11 @@ private:
     {
         juce::String t;
         const auto cables = findVirtualCables (ctx.engine.getDeviceTypes());
-        t << "Detected virtual cables: " << (int) cables.size() << "\n";
+        t << "検出された仮想ケーブル: " << (int) cables.size() << "\n";
         for (auto& c : cables)
-            t << "  " << c.label.paddedRight (' ', 18) << "  playback: " << c.playbackName << "\n"
-              << "  " << juce::String().paddedRight (' ', 18) << "  recording: " << c.recordingName << "\n";
-        if (cables.empty()) t << "  (none - install VB-Cable or Virtual Audio Cable, then press Refresh)\n";
+            t << "  " << c.label.paddedRight (' ', 18) << "  再生: " << c.playbackName << "\n"
+              << "  " << juce::String().paddedRight (' ', 18) << "  録音: " << c.recordingName << "\n";
+        if (cables.empty()) t << "  （なし - VB-CableまたはVirtual Audio Cableをインストールしてから「更新」を押してください）\n";
         if (extra.isNotEmpty()) t << "\n" << extra;
         list.setText (t, false);
     }
@@ -1041,22 +1041,22 @@ private:
             auto& s = eng.inputs[(size_t) i];
             if (! eng.isInputActive (i) || s.source.kind != IoTarget::Kind::Virtual) continue;
             const auto* c = nextFree();
-            if (c == nullptr) { rep.add ("In " + juce::String (i + 1) + " \"" + s.name + "\": no free cable left"); continue; }
+            if (c == nullptr) { rep.add ("入力" + juce::String (i + 1) + " \"" + s.name + "\": 空きケーブルがありません"); continue; }
             IoTarget t; t.kind = IoTarget::Kind::Device; t.typeName = "Windows Audio (Low Latency Mode)"; t.deviceName = c->recordingName;
             eng.setInputSource (i, t);
-            rep.add ("In " + juce::String (i + 1) + " \"" + s.name + "\": apps should play to \"" + c->playbackName + "\"");
+            rep.add ("入力" + juce::String (i + 1) + " \"" + s.name + "\": アプリの再生先は \"" + c->playbackName + "\"");
         }
         for (int b = kMaxHwBuses; b < kMaxBuses; ++b)
         {
             auto& bus = eng.buses[(size_t) b];
             if (! eng.isBusActive (b) || bus.output.kind != IoTarget::Kind::Virtual) continue;
             const auto* c = nextFree();
-            if (c == nullptr) { rep.add (busLabel (b) + ": no free cable left"); continue; }
+            if (c == nullptr) { rep.add (busLabel (b) + ": 空きケーブルがありません"); continue; }
             IoTarget t; t.kind = IoTarget::Kind::Device; t.typeName = "Windows Audio (Low Latency Mode)"; t.deviceName = c->playbackName;
             eng.setBusOutput (b, t);
-            rep.add (busLabel (b) + ": apps (Discord, OBS ...) record from \"" + c->recordingName + "\"");
+            rep.add (busLabel (b) + ": アプリ（Discord、OBSなど）の録音元は \"" + c->recordingName + "\"");
         }
-        if (rep.isEmpty()) rep.add ("Nothing to assign: no input / V bus points to a 'Hydra Virtual' placeholder.");
+        if (rep.isEmpty()) rep.add ("割り当てるものがありません。'Hydra Virtual'プレースホルダーを指す入力／仮想バスがありません。");
         update (rep.joinIntoString ("\n"));
         if (onChanged) onChanged();
     }
@@ -1067,9 +1067,9 @@ private:
     juce::TextEditor list;
     juce::ToggleButton renameSilent;
     juce::TextEditor renameStatus;
-    juce::TextButton refresh { "Refresh" }, assign { "Auto-assign cables" };
+    juce::TextButton refresh { "更新" }, assign { "ケーブルを自動割り当て" };
     juce::Label vacState;
-    juce::TextButton vacAdd { "+ Add cable" }, vacRemove { "Remove unused cables" }, vacManage { "Manage cables..." };
+    juce::TextButton vacAdd { "+ ケーブルを追加" }, vacRemove { "未使用のケーブルを削除" }, vacManage { "ケーブルを管理..." };
     juce::ToggleButton vacDirect, vacHide, vacHideUnused, vacAutoName;
     int vacTick = 0, shownCables = -1;
 };
@@ -1088,27 +1088,27 @@ public:
         std::vector<Row> next;
         const auto peers = hub.isRunning() ? hub.getPeers() : std::vector<net::PeerInfo>();
         const bool openMode = hub.getConfig().password.isNotEmpty();
-        auto kindText = [] (net::DeviceKind k) { return k == net::DeviceKind::phone ? juce::String ("Phone") : juce::String ("Computer"); };
+        auto kindText = [] (net::DeviceKind k) { return k == net::DeviceKind::phone ? juce::String ("スマートフォン") : juce::String ("コンピューター"); };
         for (auto& t : hub.getTrusted())
         {
             Row r { t.name, {}, t.id, 2, false };
             auto on = std::find_if (peers.begin(), peers.end(), [&] (const net::PeerInfo& p) { return p.deviceId == t.id; });
             r.online = on != peers.end();
-            r.detail = kindText (t.kind) + ", connected" + (r.online ? " - " + on->address : juce::String (" - not on the network right now"));
+            r.detail = kindText (t.kind) + "、接続済み" + (r.online ? " - " + on->address : juce::String (" - 現在ネットワーク上にありません"));
             next.push_back (r);
         }
         for (auto& p : peers)
         {
             if (p.name.isEmpty() || (p.deviceId != 0 && hub.isTrusted (p.deviceId))) continue;
             Row r { p.name, {}, p.deviceId, 1, true };
-            if (p.deviceId == 0)    { r.action = 0; r.detail = "an older Hydra: update it to connect"; }
-            else if (openMode)      { r.action = 0; r.detail = kindText (p.kind) + " - " + p.address + ", connected by the network password"; }
+            if (p.deviceId == 0)    { r.action = 0; r.detail = "古いHydraです。接続するには更新してください"; }
+            else if (openMode)      { r.action = 0; r.detail = kindText (p.kind) + " - " + p.address + "、ネットワークパスワードで接続済み"; }
             else switch (p.pairing)
             {
-                case net::PairState::asking:   r.action = 3; r.detail = "Waiting for the answer on " + p.name + " ..."; break;
-                case net::PairState::denied:   r.detail = "Denied on " + p.name + " (it can be asked again in a few minutes)"; break;
-                case net::PairState::noAnswer: r.detail = "No answer from " + p.name; break;
-                default:                       r.detail = kindText (p.kind) + " - " + p.address + ", not connected"; break;
+                case net::PairState::asking:   r.action = 3; r.detail = "応答待ち: " + p.name + " ..."; break;
+                case net::PairState::denied:   r.detail = "拒否されました: " + p.name + "（数分後に再度リクエストできます）"; break;
+                case net::PairState::noAnswer: r.detail = "応答がありません: " + p.name; break;
+                default:                       r.detail = kindText (p.kind) + " - " + p.address + "、未接続"; break;
             }
             next.push_back (r);
         }
@@ -1118,7 +1118,7 @@ public:
         buttons.clear();
         for (auto& r : rows)
         {
-            auto* b = buttons.add (new juce::TextButton (r.action == 2 ? "Remove" : r.action == 3 ? "Asking ..." : "Connect"));
+            auto* b = buttons.add (new juce::TextButton (r.action == 2 ? "削除" : r.action == 3 ? "リクエスト中 ..." : "接続"));
             addChildComponent (b);
             b->setVisible (r.action != 0);
             b->setEnabled (r.action == 1 || r.action == 2);
@@ -1128,10 +1128,10 @@ public:
             if (r.action == 2)
                 b->onClick = [this, id, name]
                 {
-                    dialog::confirm (this, dialog::Kind::warning, "Remove " + name + "?",
-                                     name + " can no longer send audio to this Hydra or get audio from it (it is told so). "
-                                     "Connecting again needs a new confirmation.",
-                                     "Remove", [id] { net::Hub::get().forget (id); });
+                    dialog::confirm (this, dialog::Kind::warning, "削除しますか: " + name + "?",
+                                     name + " はこのHydraへ音声を送信したり、このHydraから音声を受け取ったりできなくなります（相手にも通知されます）。"
+                                     "再接続には新たな確認が必要です。",
+                                     "削除", [id] { net::Hub::get().forget (id); });
                 };
         }
         resized();
@@ -1147,8 +1147,8 @@ public:
         {
             g.setColour (theme::textDim);
             g.setFont (theme::font (12.5f));
-            g.drawText (net::Hub::get().isRunning() ? "No other Hydra or phone found in the network yet."
-                                                    : "Turn Hydra Link on to find other devices.",
+            g.drawText (net::Hub::get().isRunning() ? "ネットワーク内に他のHydraやスマートフォンはまだ見つかりません。"
+                                                    : "他のデバイスを見つけるには、Hydra Linkをオンにしてください。",
                         getLocalBounds(), juce::Justification::centredLeft);
             return;
         }
@@ -1199,31 +1199,31 @@ public:
     explicit NetworkTab (UiContext& c) : ctx (c)
     {
         addHeading (linkH, "Hydra Link",
-                    "Sends and receives audio between Hydras on different computers. On the sending computer choose "
-                    "\"Network\" as the output of a V bus, on the receiving one \"Network\" as the source of an input: every "
-                    "stream the computer hears is listed there.\n\n"
-                    "In the local network the audio goes uncompressed (lowest latency, ~2.3 Mbit/s per stream). Beyond it "
-                    "(internet, VPN) Opus compresses it to ~128 kbit/s. Windows may ask once whether Hydra may use the network.");
-        addHeading (secH, "Password",
-                    "Without a password Hydra Link only talks to computers in the local network (home / studio network) and "
-                    "the audio is not encrypted.\n\n"
-                    "With a password everything is encrypted (AES-256) and only Hydras with the same password hear each other. "
-                    "This is needed for anything outside the local network. Use the same password on all your computers.");
-        addHeading (peersH, "Other computers",
-                    "Hydras in the same local network find each other by themselves. Others (over a VPN such as Tailscale or "
-                    "ZeroTier, or the internet) need their address here, one per line: \"100.101.102.103\" or "
-                    "\"studio.example.com:6980\". Over the internet the receiving side must forward the UDP port in its router "
-                    "(a VPN needs no forwarding).");
-        addHeading (devicesH, "Devices",
-                    "Other Hydras and phones (Hydra Link app) connect once: one side asks, the other confirms, both remember "
-                    "it. Audio is only taken from connected devices. Choosing a Hydra as the output of a V bus asks it by "
-                    "itself; \"Connect\" asks it right away. A phone that is allowed can also control the mixer.\n\n"
-                    "With a network password every Hydra that has it counts as connected.");
-        addHeading (heardH, "On the network");
+                    "異なるコンピューター上のHydra同士で音声を送受信します。送信側のコンピューターでは、仮想バスの出力として"
+                    "\"ネットワーク\" を選び、受信側では入力のソースとして \"ネットワーク\" を選びます。そのコンピューターが受信するすべての"
+                    "ストリームがそこに表示されます。\n\n"
+                    "ローカルネットワーク内では、音声は非圧縮で送られます（最低レイテンシー、1ストリームあたり約2.3 Mbit/s）。その外側では"
+                    "（インターネット、VPN）Opusで約128 kbit/sに圧縮されます。Hydraがネットワークを使えるかどうか、Windowsが一度確認する場合があります。");
+        addHeading (secH, "パスワード",
+                    "パスワードがない場合、Hydra Linkはローカルネットワーク（自宅／スタジオのネットワーク）内のコンピューターとのみ通信し、"
+                    "音声は暗号化されません。\n\n"
+                    "パスワードがある場合、すべてが暗号化され（AES-256）、同じパスワードを持つHydra同士だけが互いに受信できます。"
+                    "これはローカルネットワーク外の通信に必要です。すべてのコンピューターで同じパスワードを使ってください。");
+        addHeading (peersH, "他のコンピューター",
+                    "同じローカルネットワーク内のHydraは自動的に互いを見つけます。その他（Tailscaleや"
+                    "ZeroTierなどのVPN経由、またはインターネット経由）は、ここにアドレスを1行に1つ指定する必要があります: \"100.101.102.103\" または"
+                    "\"studio.example.com:6980\" の形式です。インターネット経由の場合、受信側はルーターでUDPポートを転送する必要があります"
+                    "（VPNでは転送は不要です）。");
+        addHeading (devicesH, "デバイス",
+                    "他のHydraやスマートフォン（Hydra Linkアプリ）は一度接続します。一方がリクエストし、他方が確認すると、両方がそれを記憶します。"
+                    "音声は接続済みのデバイスからのみ受け取ります。仮想バスの出力としてHydraを選ぶと自動的にリクエストされ、"
+                    "\"接続\" を押すとすぐにリクエストされます。許可されたスマートフォンはミキサーも操作できます。\n\n"
+                    "ネットワークパスワードがある場合、そのパスワードを持つすべてのHydraが接続済みとして扱われます。");
+        addHeading (heardH, "ネットワーク上");
         addAndMakeVisible (devices);
 
         addAndMakeVisible (enabled);
-        enabled.setButtonText ("Send and receive audio over the network");
+        enabled.setButtonText ("ネットワーク経由で音声を送受信する");
         enabled.setToggleState (prefs().netEnabled, juce::dontSendNotification);
         enabled.onClick = [this] { prefs().netEnabled = enabled.getToggleState(); changed(); };
 
@@ -1244,7 +1244,7 @@ public:
             if (v != prefs().netName) { prefs().netName = v; changed(); }
         });
         name.setTextToShowWhenEmpty (net::Hub::computerName(), theme::textDim);
-        name.setTooltip ("How the other computers list this one (empty: the Windows computer name)");
+        name.setTooltip ("他のコンピューターにこのコンピューターが表示される名前（空欄: Windowsのコンピューター名）");
         field (port, prefs().netPort != net::kDefaultPort ? juce::String (prefs().netPort) : juce::String(), [this]
         {
             const int v = port.getText().trim().isEmpty() ? net::kDefaultPort : juce::jlimit (1, 65535, port.getText().getIntValue());
@@ -1252,20 +1252,20 @@ public:
         });
         port.setInputRestrictions (5, "0123456789");
         port.setTextToShowWhenEmpty (juce::String (net::kDefaultPort), theme::textDim);
-        port.setTooltip ("UDP port (the same on all computers, so they find each other)");
+        port.setTooltip ("UDPポート（互いを見つけられるよう、すべてのコンピューターで同じにします）");
         field (password, prefs().netPassword, [this]
         {
             if (password.getText() != prefs().netPassword) { prefs().netPassword = password.getText(); changed(); }
         });
         password.setPasswordCharacter ((juce::juce_wchar) 0x2022);
-        password.setTextToShowWhenEmpty ("none: local network only, not encrypted", theme::textDim);
-        password.setTooltip ("Stored encrypted for your Windows account (on another computer or account enter it again)");
+        password.setTextToShowWhenEmpty ("なし: ローカルネットワークのみ、暗号化なし", theme::textDim);
+        password.setTooltip ("Windowsアカウント用に暗号化して保存されます（別のコンピューターやアカウントでは再度入力してください）");
 
         addAndMakeVisible (peers);
         peers.setMultiLine (true, false);
         peers.setReturnKeyStartsNewLine (true);
         peers.setText (prefs().netPeers.joinIntoString ("\n"), false);
-        peers.setTextToShowWhenEmpty ("e.g. 100.101.102.103 or studio.example.com:6980", theme::textDim);
+        peers.setTextToShowWhenEmpty ("例: 100.101.102.103 または studio.example.com:6980", theme::textDim);
         peers.onFocusLost = [this]
         {
             auto list = juce::StringArray::fromLines (peers.getText());
@@ -1323,13 +1323,13 @@ private:
         auto& hub = net::Hub::get();
         const bool on = hub.isRunning();
         juce::String s;
-        if (! prefs().netEnabled) s = "Off: no port is open.";
-        else if (! on)            s = "Not running: " + hub.getLastError();
+        if (! prefs().netEnabled) s = "オフ: ポートは開いていません。";
+        else if (! on)            s = "実行されていません: " + hub.getLastError();
         else
         {
             const auto cfg = hub.getConfig();
-            s << "On, port " << cfg.port << ". This computer is \"" << hub.getName() << "\"";
-            s << (cfg.password.isNotEmpty() ? ", encrypted." : ", local network only.");
+            s << "オン、ポート " << cfg.port << "。このコンピューターは \"" << hub.getName() << "\"";
+            s << (cfg.password.isNotEmpty() ? "、暗号化されています。" : "、ローカルネットワークのみです。");
         }
         status.setText (s, juce::dontSendNotification);
         status.setColour (juce::Label::textColourId, prefs().netEnabled && ! on ? theme::mute : theme::text);
@@ -1338,28 +1338,28 @@ private:
             c->setAlpha (prefs().netEnabled ? 1.0f : 0.5f);
 
         juce::String t;
-        t << "Addresses of this computer: " << net::Hub::localAddresses().joinIntoString (", ") << "\n\n";
+        t << "このコンピューターのアドレス: " << net::Hub::localAddresses().joinIntoString (", ") << "\n\n";
         if (on)
         {
             const auto list = hub.getPeers();
-            t << "Hydras:" << (list.empty() ? "  none heard yet" : "") << "\n";
+            t << "Hydra:" << (list.empty() ? "  まだ検出されていません" : "") << "\n";
             for (auto& p : list)
             {
-                t << "  " << (p.name.isNotEmpty() ? p.name : juce::String ("(no answer)")).paddedRight (' ', 22) << "  " << p.address;
+                t << "  " << (p.name.isNotEmpty() ? p.name : juce::String ("（応答なし）")).paddedRight (' ', 22) << "  " << p.address;
                 if (p.port != net::kDefaultPort) t << ":" << p.port;
-                if (! p.lan) t << "  (outside the local network)";
-                if (p.name.isEmpty()) t << "  - not reachable or other password";
+                if (! p.lan) t << "  （ローカルネットワーク外）";
+                if (p.name.isEmpty()) t << "  - 到達できないか、パスワードが異なります";
                 t << "\n";
             }
             const auto streams = hub.getStreams();
-            t << "\nStreams this computer receives:" << (streams.empty() ? "  none" : "") << "\n";
+            t << "\nこのコンピューターが受信するストリーム:" << (streams.empty() ? "  なし" : "") << "\n";
             for (auto& st : streams)
             {
-                t << "  " << (st.stream + " from " + st.sender).paddedRight (' ', 34) << "  " << net::codecName (st.codec);
+                t << "  " << (st.stream + " ← " + st.sender).paddedRight (' ', 34) << "  " << net::codecName (st.codec);
                 if (st.codec == net::Codec::opus) t << " " << st.kbps << " kbit/s";
-                t << ", " << juce::String (st.rate / 1000.0, 1) << " kHz" << (st.used ? ", in use" : "") << "\n";
+                t << ", " << juce::String (st.rate / 1000.0, 1) << " kHz" << (st.used ? "、使用中" : "") << "\n";
             }
-            if (const auto why = hub.getRejectHint(); why.isNotEmpty()) t << "\nTurned away: " << why << "\n";
+            if (const auto why = hub.getRejectHint(); why.isNotEmpty()) t << "\n拒否されました: " << why << "\n";
         }
         if (t != heard.getText()) heard.setText (t, false);
     }
@@ -1368,7 +1368,7 @@ private:
     Heading linkH, secH, peersH, heardH, devicesH;
     LinkDevices devices;
     juce::ToggleButton enabled;
-    juce::Label status, nameL { {}, "Computer name" }, portL { {}, "Port" }, passwordL { {}, "Network password" };
+    juce::Label status, nameL { {}, "コンピューター名" }, portL { {}, "ポート" }, passwordL { {}, "ネットワークパスワード" };
     juce::TextEditor name, port, password, peers, heard;
 };
 
@@ -1413,30 +1413,30 @@ class RemoteTab final : public SettingsPage, private juce::Timer
 public:
     explicit RemoteTab (UiContext& c) : ctx (c)
     {
-        addHeading (remoteH, "Phone & Tablet",
-                    "Control Hydra from a phone or tablet: faders, mute, solo, routing, SEL and scenes, with live meters. "
-                    "Nothing has to be installed: the phone opens a page that Hydra serves.\n\n"
-                    "The phone must be in the same network (Wi-Fi of the same router). Scan the QR code with the camera app, "
-                    "or open the address in the browser and enter the access code. In Chrome choose \"Add to Home screen\" to "
-                    "get an app icon.\n\nWindows may ask once whether Hydra may use the network: allow it for private networks.");
-        addHeading (codeH, "Access code",
-                    "Every phone needs this code once (the QR code contains it). \"New code\" disconnects all phones; each "
-                    "has to enter the new one.\n\nThe connection is not encrypted (local network only): use it at home or "
-                    "in the studio, not in public Wi-Fi.");
+        addHeading (remoteH, "スマートフォンとタブレット",
+                    "スマートフォンやタブレットからHydraを操作できます。フェーダー、ミュート、ソロ、ルーティング、SEL、シーンを、ライブメーター付きで操作できます。"
+                    "インストールは不要です。スマートフォンで、Hydraが提供するページを開きます。\n\n"
+                    "スマートフォンは同じネットワーク（同じルーターのWi-Fi）にある必要があります。カメラアプリでQRコードをスキャンするか、"
+                    "ブラウザーでアドレスを開いてアクセスコードを入力してください。Chromeで \"ホーム画面に追加\" を選ぶと、"
+                    "アプリのアイコンが作成されます。\n\nHydraがネットワークを使えるかどうか、Windowsが一度確認する場合があります。プライベートネットワークで許可してください。");
+        addHeading (codeH, "アクセスコード",
+                    "すべてのスマートフォンにこのコードが一度必要です（QRコードに含まれています）。\"新しいコード\" を押すとすべてのスマートフォンが切断され、それぞれ"
+                    "新しいコードを入力する必要があります。\n\n接続は暗号化されません（ローカルネットワークのみ）。自宅や"
+                    "スタジオで使用し、公共のWi-Fiでは使用しないでください。");
         addHeading (spotifyH, "Spotify",
-                    "Dashboards can search Spotify, browse your playlists, liked songs and albums, start playback and add to the "
-                    "queue (widget \"Spotify\"). Starting playback needs Spotify Premium.\n\n"
-                    "Spotify only lets apps of single developers be used by a few accounts, so you register your own (free, ~5 min):\n"
-                    "1. \"Create app\" on developer.spotify.com (log in with your Spotify account).\n"
-                    "2. Name and description: anything. Redirect URI: http://127.0.0.1:6982/callback. Tick \"Web API\".\n"
-                    "3. Copy the app's Client ID into the field here and press \"Log in\".\n"
-                    "Other people (up to 5) can use it after you added their Spotify e-mail under \"User Management\" of the app.\n\n"
-                    "Hydra keeps the login for your Windows user only; phones and tablets never see it.");
-        addHeading (clientsH, "Connected");
+                    "ダッシュボードでは、Spotifyの検索、プレイリスト・お気に入りの曲・アルバムの閲覧、再生の開始、キューへの追加ができます"
+                    "（ウィジェット \"Spotify\"）。再生を開始するにはSpotify Premiumが必要です。\n\n"
+                    "Spotifyでは、個人開発者のアプリは少数のアカウントでしか使えないため、自分のアプリを登録します（無料、約5分）:\n"
+                    "1. developer.spotify.comで \"Create app\" を押します（Spotifyアカウントでログイン）。\n"
+                    "2. 名前と説明: 任意。Redirect URI: http://127.0.0.1:6982/callback。\"Web API\" にチェックを入れます。\n"
+                    "3. アプリのクライアントIDをここのフィールドにコピーして、\"ログイン\" を押します。\n"
+                    "他の人（最大5人）は、アプリの \"User Management\" にその人のSpotifyメールアドレスを追加すると使えるようになります。\n\n"
+                    "Hydraはログイン情報をWindowsユーザー用にのみ保持します。スマートフォンやタブレットに表示されることはありません。");
+        addHeading (clientsH, "接続済み");
         for (auto* l : { &spClientL, &spStatus }) { addAndMakeVisible (l); styleLabel (*l, l == &spClientL); }
         addAndMakeVisible (spClient);
         spClient.setFont (theme::mono (13.0f));
-        spClient.setTextToShowWhenEmpty ("Client ID of your Spotify app", theme::textDim);
+        spClient.setTextToShowWhenEmpty ("SpotifyアプリのクライアントID", theme::textDim);
         spClient.setInputRestrictions (64, "0123456789abcdefABCDEF");
         auto commitClient = [this] { if (auto* rc = RemoteControl::get()) rc->getSpotify().setClientId (spClient.getText()); refresh(); };
         spClient.onReturnKey = commitClient;
@@ -1456,7 +1456,7 @@ public:
         if (auto* rc = RemoteControl::get()) spClient.setText (rc->getSpotify().getStatus().clientId, false);
 
         addAndMakeVisible (enabled);
-        enabled.setButtonText ("Control Hydra from phones and tablets");
+        enabled.setButtonText ("スマートフォンやタブレットからHydraを操作する");
         enabled.setToggleState (prefs().remoteEnabled, juce::dontSendNotification);
         enabled.onClick = [this] { prefs().remoteEnabled = enabled.getToggleState(); changed(); };
 
@@ -1480,7 +1480,7 @@ public:
         port.setText (prefs().remotePort != remote::kDefaultPort ? juce::String (prefs().remotePort) : juce::String(), false);
         port.setInputRestrictions (5, "0123456789");
         port.setTextToShowWhenEmpty (juce::String (remote::kDefaultPort), theme::textDim);
-        port.setTooltip ("TCP port of the page the phones open");
+        port.setTooltip ("スマートフォンが開くページのTCPポート");
         auto commitPort = [this]
         {
             const int v = port.getText().trim().isEmpty() ? remote::kDefaultPort : juce::jlimit (1, 65535, port.getText().getIntValue());
@@ -1549,17 +1549,17 @@ private:
         auto* rc = RemoteControl::get();
         const bool on = rc != nullptr && rc->getServer().isRunning();
         juce::String s;
-        if (! prefs().remoteEnabled) s = prefs().dashLocal && on ? "Off for phones and tablets (open on this PC only, for Tools > Dashboards)."
-                                                                 : "Off: no port is open.";
-        else if (! on)               s = "Not running: " + (rc != nullptr ? rc->getServer().getLastError() : juce::String());
-        else                         s = "On. Scan the code with the phone's camera, or open this address in its browser:";
+        if (! prefs().remoteEnabled) s = prefs().dashLocal && on ? "スマートフォン／タブレット向けはオフです（このPCでのみ開きます。「ツール > ダッシュボード」用）。"
+                                                                 : "オフ: ポートは開いていません。";
+        else if (! on)               s = "実行されていません: " + (rc != nullptr ? rc->getServer().getLastError() : juce::String());
+        else                         s = "オンです。スマートフォンのカメラでコードをスキャンするか、そのブラウザーでこのアドレスを開いてください:";
         status.setText (s, juce::dontSendNotification);
         status.setColour (juce::Label::textColourId, prefs().remoteEnabled && ! on ? theme::mute : theme::text);
 
         const auto code = prefs().remoteCode;
         codeText.setText (code.isEmpty() ? juce::String ("-") : remote::Server::formatCode (code), juce::dontSendNotification);
         const auto all = on ? rc->links() : juce::StringArray();
-        links.setText (on ? (all.isEmpty() ? juce::String ("No network connection") : all.joinIntoString ("\n")) : juce::String(),
+        links.setText (on ? (all.isEmpty() ? juce::String ("ネットワーク接続がありません") : all.joinIntoString ("\n")) : juce::String(),
                        juce::dontSendNotification);
         const auto link = on ? rc->preferredLink() : juce::String();
         qr.setVisible (link.isNotEmpty());
@@ -1571,12 +1571,12 @@ private:
         if (on)
         {
             const auto list = rc->getServer().getClients();
-            if (list.empty()) t = "No phone or tablet connected.";
+            if (list.empty()) t = "接続中のスマートフォンやタブレットはありません。";
             for (auto& cl : list)
             {
                 const int min = (int) (cl.seconds / 60.0);
                 t << cl.device.paddedRight (' ', 18) << "  " << cl.address.paddedRight (' ', 16) << "  "
-                  << (min < 1 ? juce::String ("just now") : juce::String (min) + " min") << "\n";
+                  << (min < 1 ? juce::String ("たった今") : juce::String (min) + " 分前") << "\n";
             }
         }
         if (t != clients.getText()) clients.setText (t, false);
@@ -1584,25 +1584,25 @@ private:
         if (rc != nullptr)
         {
             const auto sp = rc->getSpotify().getStatus();
-            juce::String st = sp.loggingIn ? "Waiting for the login in the browser..."
-                            : sp.loggedIn ? "Logged in" + (sp.user.isNotEmpty() ? " as " + sp.user : juce::String()) + "."
-                            : sp.clientId.isEmpty() ? "Not set up." : "Not logged in.";
+            juce::String st = sp.loggingIn ? "ブラウザーでのログインを待っています..."
+                            : sp.loggedIn ? "ログイン済み" + (sp.user.isNotEmpty() ? ": " + sp.user : juce::String()) + "."
+                            : sp.clientId.isEmpty() ? "未設定です。" : "ログインしていません。";
             if (sp.error.isNotEmpty() && ! sp.loggingIn) st = sp.error;
             spStatus.setText (st, juce::dontSendNotification);
             spStatus.setColour (juce::Label::textColourId, sp.error.isNotEmpty() && ! sp.loggingIn ? theme::mute : theme::text);
-            spLogin.setButtonText (sp.loggedIn ? "Log out" : "Log in");
+            spLogin.setButtonText (sp.loggedIn ? "ログアウト" : "ログイン");
             spLogin.setEnabled (! sp.loggingIn && (sp.loggedIn || spClient.getText().trim().isNotEmpty()));
         }
     }
 
     UiContext& ctx;
     Heading remoteH, codeH, clientsH, spotifyH;
-    juce::Label spClientL { {}, "Client ID" }, spStatus;
+    juce::Label spClientL { {}, "クライアントID" }, spStatus;
     juce::TextEditor spClient;
-    juce::TextButton spLogin { "Log in" }, spSite { "developer.spotify.com" };
+    juce::TextButton spLogin { "ログイン" }, spSite { "developer.spotify.com" };
     juce::ToggleButton enabled;
-    juce::Label status, links, codeText, portL { {}, "Port" }, codeL { {}, "Code" };
-    juce::TextButton newCode { "New code" };
+    juce::Label status, links, codeText, portL { {}, "ポート" }, codeL { {}, "コード" };
+    juce::TextButton newCode { "新しいコード" };
     juce::TextEditor port, clients;
     QrView qr;
 };
@@ -1618,26 +1618,26 @@ class GeneralTab final : public SettingsPage, private juce::Timer
 public:
     explicit GeneralTab (UiContext& c) : ctx (c)
     {
-        addHeading (startH, "Startup", "\"Start when Windows starts\" starts Hydra right when you log on, before other apps and "
-                                       "with high priority, so audio works from the first moment. Combine it with \"Start hidden in the tray\".");
-        addHeading (trayH, "System tray", "With \"Close to tray\" the close button only hides the window and the mixer keeps running. "
-                                          "Quit with \"Shut down\" below or in the right-click menu of the tray icon.");
+        addHeading (startH, "起動", "\"Windowsの起動時に起動\" は、ログオン直後、他のアプリより前に、高い優先度でHydraを開始するため、"
+                                       "最初から音声が使えます。\"トレイに隠して起動する\" と組み合わせてください。");
+        addHeading (trayH, "システムトレイ", "\"トレイに隠す\" を使うと、閉じるボタンはウィンドウを隠すだけで、ミキサーは実行され続けます。"
+                                          "終了するには、下の \"シャットダウン\" またはトレイアイコンの右クリックメニューを使ってください。");
 
-        bindPref (ctx, trayIcon,  &Session::AppPrefs::trayIcon,       "Show Hydra Mixer in the system tray (notification area)");
-        bindPref (ctx, closeTray, &Session::AppPrefs::closeToTray,    "Close button hides to the tray (audio keeps running)");
-        bindPref (ctx, minTray,   &Session::AppPrefs::minimiseToTray, "Minimise to the tray instead of the taskbar");
-        bindPref (ctx, startTray, &Session::AppPrefs::startInTray,    "Start hidden in the tray");
+        bindPref (ctx, trayIcon,  &Session::AppPrefs::trayIcon,       "システムトレイ（通知領域）にHydra Mixerを表示する");
+        bindPref (ctx, closeTray, &Session::AppPrefs::closeToTray,    "閉じるボタンでトレイに隠す（音声は継続します）");
+        bindPref (ctx, minTray,   &Session::AppPrefs::minimiseToTray, "タスクバーではなくトレイに最小化する");
+        bindPref (ctx, startTray, &Session::AppPrefs::startInTray,    "トレイに隠して起動する");
         for (auto* b : { &autostart, &trayIcon, &closeTray, &minTray, &startTray }) addAndMakeVisible (b);
 
         // Updates and installation.
-        addHeading (updH, "Updates & installation",
-                    "Hydra looks for new versions on GitHub at start and every 6 hours. A new one shows up as a badge in the top "
-                    "bar; one click downloads it, checks it, saves your settings and restarts Hydra with it.\n\n"
-                    "Beta versions get new features earlier and are less tested.\n\n"
-                    "Installed copies live in your user folder (no administrator rights needed), so updates run without a prompt. "
-                    "Network access (Hydra Link, phone control) is allowed once per program path in the Windows Firewall.");
-        bindPref (ctx, updCheck, &Session::AppPrefs::updateCheck, "Check for updates automatically");
-        bindPref (ctx, updBeta, &Session::AppPrefs::updateBeta, "Include beta versions");
+        addHeading (updH, "アップデートとインストール",
+                    "Hydraは起動時と6時間ごとにGitHubで新しいバージョンを確認します。新しいバージョンは上部のバーにバッジとして表示され、"
+                    "ワンクリックでダウンロード、確認、設定の保存を行い、そのバージョンでHydraを再起動します。\n\n"
+                    "ベータ版は新機能を早く使えますが、テストは少なめです。\n\n"
+                    "インストールされたコピーはユーザーフォルダー内に置かれるため（管理者権限は不要）、アップデートは確認なしで実行されます。"
+                    "ネットワークアクセス（Hydra Link、スマートフォン操作）は、プログラムパスごとにWindowsファイアウォールで一度許可されます。");
+        bindPref (ctx, updCheck, &Session::AppPrefs::updateCheck, "アップデートを自動的に確認する");
+        bindPref (ctx, updBeta, &Session::AppPrefs::updateBeta, "ベータ版を含める");
         for (auto* c : std::initializer_list<juce::Component*> { &updCheck, &updBeta, &checkNow, &updStatus, &installInfo, &installBtn, &fwInfo, &fwBtn })
             addAndMakeVisible (c);
         styleLabel (updStatus);
@@ -1669,9 +1669,9 @@ public:
 
         // Start with Windows (Task Scheduler entry, see Autostart). Asking schtasks.exe can take seconds and froze
         // the window while the settings opened: asked in the background, the box is greyed out until the answer is there.
-        autostart.setButtonText ("Start Hydra Mixer when Windows starts");
-        autostart.setTooltip ("Starts right when you log on, before other apps and with high priority, "
-                              "so audio works from the first moment. Combine with \"Start hidden in the tray\".");
+        autostart.setButtonText ("Windowsの起動時にHydra Mixerを起動する");
+        autostart.setTooltip ("ログオン直後、他のアプリより前に、高い優先度で開始するため、"
+                              "最初から音声が使えます。\"トレイに隠して起動する\" と組み合わせてください。");
         autostart.setEnabled (false);
         autostart.onClick = [this]
         {
@@ -1725,13 +1725,13 @@ private:
         juce::String t;
         switch (st.state)
         {
-            case S::idle:        t = "Version " + install::currentVersion() + ", not checked yet"; break;
-            case S::checking:    t = "Looking for updates..."; break;
-            case S::upToDate:    t = "Version " + install::currentVersion() + " is the newest" + (ctx.session != nullptr && ctx.session->prefs.updateBeta ? " (betas included)" : ""); break;
-            case S::available:   t = st.release.version + (st.release.prerelease ? " (beta)" : "") + " is available: click the badge at the top"; break;
-            case S::downloading: t = "Downloading " + st.release.version + ": " + juce::String (juce::roundToInt (st.progress * 100.0f)) + " %"; break;
-            case S::ready:       t = st.release.version + " is downloaded"; break;
-            case S::failed:      t = "Update: " + st.error; break;
+            case S::idle:        t = "バージョン " + install::currentVersion() + "、まだ確認していません"; break;
+            case S::checking:    t = "アップデートを確認しています..."; break;
+            case S::upToDate:    t = "バージョン " + install::currentVersion() + " が最新です" + (ctx.session != nullptr && ctx.session->prefs.updateBeta ? "（ベータ版を含む）" : ""); break;
+            case S::available:   t = st.release.version + (st.release.prerelease ? "（ベータ版）" : "") + " が利用可能です。上部のバッジをクリックしてください"; break;
+            case S::downloading: t = "ダウンロード中: " + st.release.version + ": " + juce::String (juce::roundToInt (st.progress * 100.0f)) + " %"; break;
+            case S::ready:       t = st.release.version + " のダウンロードが完了しました"; break;
+            case S::failed:      t = "アップデート: " + st.error; break;
         }
         if (st.lastCheck.toMilliseconds() > 0 && st.state != S::checking) t << "  (" << st.lastCheck.formatted ("%H:%M") << ")";
         if (t != updStatus.getText()) updStatus.setText (t, juce::dontSendNotification);
@@ -1742,13 +1742,13 @@ private:
     void refreshInstall()
     {
         const bool installed = install::isRunningInstalled();
-        installInfo.setText (installed ? "Installed in " + install::installDir().getFullPathName()
-                                       : "Not installed: running from " + install::runningExe().getParentDirectory().getFullPathName(),
+        installInfo.setText (installed ? "インストール先: " + install::installDir().getFullPathName()
+                                       : "未インストール: 実行元は " + install::runningExe().getParentDirectory().getFullPathName(),
                              juce::dontSendNotification);
         installBtn.setVisible (! installed);
         const bool allowed = install::firewallAllows (install::runningExe());
-        fwInfo.setText (allowed ? "Network access is allowed in the Windows Firewall (all networks)"
-                                : "Network access: Windows asks the first time Hydra Link or Remote is on", juce::dontSendNotification);
+        fwInfo.setText (allowed ? "Windowsファイアウォールでネットワークアクセスが許可されています（すべてのネットワーク）"
+                                : "ネットワークアクセス: Hydra Linkまたはリモートを初めてオンにしたときにWindowsが確認します", juce::dontSendNotification);
         fwBtn.setVisible (! allowed);
         resized();
     }
@@ -1767,7 +1767,7 @@ private:
                 safe->autostart.setToggleState (on, juce::dontSendNotification);
                 safe->autostart.setEnabled (true);
                 if (error.isNotEmpty())
-                    dialog::message (safe.getComponent(), dialog::Kind::warning, "Start with Windows", error);
+                    dialog::message (safe.getComponent(), dialog::Kind::warning, "Windowsと一緒に起動", error);
             });
         });
     }
@@ -1775,10 +1775,10 @@ private:
     UiContext& ctx;
     Heading startH, trayH, updH;
     juce::ToggleButton updCheck, updBeta;
-    juce::TextButton checkNow { "Check now" }, installBtn { "Install..." }, fwBtn { "Allow now" };
+    juce::TextButton checkNow { "今すぐ確認" }, installBtn { "インストール..." }, fwBtn { "今すぐ許可" };
     juce::Label updStatus, installInfo, fwInfo;
     juce::ToggleButton autostart, trayIcon, closeTray, minTray, startTray;
-    juce::TextButton shutdown { "Shut down Hydra Mixer" };
+    juce::TextButton shutdown { "Hydra Mixerを終了" };
 };
 
 //==============================================================================
@@ -1788,10 +1788,10 @@ class DisplayTab final : public SettingsPage
 public:
     explicit DisplayTab (UiContext& c) : ctx (c)
     {
-        addHeading (lookH, "Size & theme");
-        addHeading (layoutH, "Channel layout", "Adaptive strips: with room to spare the groups stay compact and centred and the "
-                                               "strips grow a little. Horizontal channels: one row per channel with the fader sideways. "
-                                               "Dividers: while not all channels fit, drag them to give a group more room.");
+        addHeading (lookH, "サイズとテーマ");
+        addHeading (layoutH, "チャンネルレイアウト", "アダプティブストリップ: 余裕がある場合、グループはコンパクトに中央へ配置され、"
+                                               "ストリップは少し大きくなります。横向きチャンネル: 1チャンネルにつき1行で、フェーダーは横向きです。"
+                                               "仕切り: すべてのチャンネルが収まらない間は、ドラッグしてグループにより多くのスペースを与えられます。");
         for (auto* l : { &uiScaleL, &fontScaleL, &themeL }) { addAndMakeVisible (l); styleLabel (*l); }
 
         auto& prefs = ctx.session->prefs;
@@ -1816,18 +1816,18 @@ public:
         };
         setupScale (uiScale, prefs.uiScale, &Session::AppPrefs::uiScale);
         setupScale (fontScale, prefs.fontScale, &Session::AppPrefs::fontScale);
-        uiScale.setTooltip ("Size of everything in the main window. The strips scroll sideways when they no longer fit.");
-        fontScale.setTooltip ("Size of the text in all windows (open windows update when they are rebuilt / reopened)");
+        uiScale.setTooltip ("メインウィンドウ内のすべての要素のサイズです。ストリップが収まらなくなると横にスクロールします。");
+        fontScale.setTooltip ("すべてのウィンドウのテキストサイズ（開いているウィンドウは再構築／再度開いたときに更新されます）");
 
         addAndMakeVisible (themeBox);
         // Ids = Style + 1 (legacy 1, dark 2, darker 3, light 4); listed in the order people pick them.
-        themeBox.addItem ("Dark", 2);
-        themeBox.addItem ("Darker", 3);
-        themeBox.addItem ("Light", 4);
-        themeBox.addItem ("Legacy", 1);
+        themeBox.addItem ("ダーク", 2);
+        themeBox.addItem ("より暗い", 3);
+        themeBox.addItem ("ライト", 4);
+        themeBox.addItem ("レガシー", 1);
         themeBox.setSelectedId ((int) theme::styleFromName (prefs.theme) + 1, juce::dontSendNotification);
-        themeBox.setTooltip ("Look of the app. Dark: blue-grey. Darker: nearly black graphite. Light: bright blue-grey. "
-                             "Legacy: the first look, with rounded cards and round faders.");
+        themeBox.setTooltip ("アプリの見た目です。ダーク: 青みがかったグレー。より暗い: ほぼ黒のグラファイト。ライト: 明るい青みがかったグレー。"
+                             "レガシー: 角丸のカードと丸いフェーダーを使った最初の見た目です。");
         themeBox.onChange = [this]
         {
             ctx.session->prefs.theme = theme::styleName ((theme::Style) juce::jlimit (0, 3, themeBox.getSelectedId() - 1));
@@ -1835,10 +1835,10 @@ public:
             if (ctx.prefsChanged) ctx.prefsChanged();
         };
 
-        bindPref (ctx, adaptiveStrips, &Session::AppPrefs::adaptiveStrips,   "Adaptive strips: compact groups, centred, larger strips when there is room");
-        bindPref (ctx, horizontal,     &Session::AppPrefs::horizontalStrips, "Horizontal channels: one row per channel, faders sideways");
-        bindPref (ctx, stripDividers,  &Session::AppPrefs::stripDividers,    "Draggable dividers when the channels don't fit (off: one shared scroll bar)");
-        bindPref (ctx, fitWindow,      &Session::AppPrefs::fitWindow,        "Window always as large as needed: takes its fitting size each time it appears");
+        bindPref (ctx, adaptiveStrips, &Session::AppPrefs::adaptiveStrips,   "アダプティブストリップ: コンパクトなグループを中央に配置し、余裕があるときはストリップを大きくする");
+        bindPref (ctx, horizontal,     &Session::AppPrefs::horizontalStrips, "横向きチャンネル: 1チャンネルにつき1行、フェーダーは横向き");
+        bindPref (ctx, stripDividers,  &Session::AppPrefs::stripDividers,    "チャンネルが収まらないときにドラッグできる仕切り（オフ: 共通のスクロールバー1つ）");
+        bindPref (ctx, fitWindow,      &Session::AppPrefs::fitWindow,        "ウィンドウを常に必要な大きさにする: 表示されるたびに収まるサイズになります");
         for (auto* b : { &adaptiveStrips, &horizontal, &stripDividers, &fitWindow }) addAndMakeVisible (b);
     }
 
@@ -1856,7 +1856,7 @@ public:
 private:
     UiContext& ctx;
     Heading lookH, layoutH;
-    juce::Label uiScaleL { {}, "Interface size" }, fontScaleL { {}, "Text size" }, themeL { {}, "Theme" };
+    juce::Label uiScaleL { {}, "インターフェースサイズ" }, fontScaleL { {}, "テキストサイズ" }, themeL { {}, "テーマ" };
     juce::ComboBox uiScale, fontScale, themeBox;
     juce::ToggleButton adaptiveStrips, horizontal, stripDividers, fitWindow;
 };
@@ -1948,20 +1948,20 @@ class CameraTab final : public SettingsPage, private juce::Timer
 public:
     explicit CameraTab (UiContext& c) : ctx (c)
     {
-        addHeading (camH, "Phone as webcam (beta)",
-                    "The camera of a phone with the Hydra Link app becomes \"Hydra Camera\" on this computer: Teams, Zoom, "
-                    "Discord, OBS, the browser and the Windows Camera app can use it like any webcam.\n\n"
-                    "The phone only films and sends while an app actually shows the camera (or the preview below is on), "
-                    "so otherwise it costs no battery, Wi-Fi or CPU. The video comes over Hydra Link (H.264, about 4 Mbit/s at "
-                    "720p) and is a little later than the sound: if lips and voice drift apart, delay the microphone a little "
-                    "(Tools > Sync Delay).\n\n"
-                    "Beta: not tested with every app and phone yet. Needs Windows 11. No driver: Windows itself offers the camera; it only has to be set up once with "
-                    "administrator rights.");
-        addHeading (phoneH, "On the phone", "In the Hydra Link app (Audio page) switch on the Camera tile. Hold the phone as you like: "
-                    "Hydra turns the picture upright and fits it into the format the app chose. Camera controls: "
-                    "choose the camera, zoom, exposure, focus, white balance and modes from here.");
+        addHeading (camH, "スマートフォンをWebカメラとして使う（ベータ版）",
+                    "Hydra Linkアプリを入れたスマートフォンのカメラが、このコンピューターで \"Hydra Camera\" になります。Teams、Zoom、"
+                    "Discord、OBS、ブラウザー、Windowsのカメラアプリで、通常のWebカメラのように使えます。\n\n"
+                    "スマートフォンは、アプリが実際にカメラを表示している間（または下のプレビューがオンの間）だけ撮影して送信するため、"
+                    "それ以外ではバッテリー、Wi-Fi、CPUを消費しません。映像はHydra Link経由で送られます（H.264、720pで約4 Mbit/s）。"
+                    "音声より少し遅れるため、口の動きと声がずれる場合は、マイクを少し遅らせてください"
+                    "（ツール > 同期ディレイ）。\n\n"
+                    "ベータ版: すべてのアプリとスマートフォンではまだテストされていません。Windows 11が必要です。ドライバーは不要で、Windows自体がカメラを提供します。管理者権限で一度だけセットアップする必要があります"
+                    "。");
+        addHeading (phoneH, "スマートフォン側", "Hydra Linkアプリ（Audioページ）でCameraタイルをオンにしてください。スマートフォンは好きな向きで持てます。"
+                    "Hydraが映像を正しい向きに回転し、アプリが選んだ形式に合わせます。カメラコントロールでは、"
+                    "ここからカメラ、ズーム、露出、フォーカス、ホワイトバランス、モードを選べます。");
         addAndMakeVisible (enabled);
-        enabled.setButtonText ("Offer \"Hydra Camera\" to apps (beta; picture from the Hydra Link app)");
+        enabled.setButtonText ("アプリに \"Hydra Camera\" を提供する（ベータ版。映像はHydra Linkアプリから）");
         enabled.setToggleState (prefs().cameraEnabled, juce::dontSendNotification);
         enabled.onClick = [this]
         {
@@ -1981,17 +1981,17 @@ public:
         addChildComponent (setup);
         setup.onClick = [this] { runSetup (true); };
         addChildComponent (remove);
-        remove.setButtonText ("Remove from Windows");
-        remove.setTooltip ("Unregisters Hydra Camera for all users (administrator)");
+        remove.setButtonText ("Windowsから削除");
+        remove.setTooltip ("すべてのユーザーについてHydra Cameraの登録を解除します（管理者）");
         remove.onClick = [this] { runSetup (false); };
         addAndMakeVisible (preview);
-        preview.setButtonText ("Preview");
-        preview.setTooltip ("Shows the picture here (the phone sends while this is on)");
+        preview.setButtonText ("プレビュー");
+        preview.setTooltip ("ここに映像を表示します（オンの間、スマートフォンが送信します）");
         preview.onClick = [this] { cam::PhoneCamera::get().setPreview (preview.getToggleState()); screen.repaint(); };
         addAndMakeVisible (screen);
         addAndMakeVisible (controls);
-        controls.setButtonText ("Camera controls...");
-        controls.setTooltip ("Large picture and the phone's camera settings: camera, zoom, light, exposure, ISO, shutter, focus, white balance, scene modes");
+        controls.setButtonText ("カメラコントロール...");
+        controls.setTooltip ("大きな映像とスマートフォンのカメラ設定: カメラ、ズーム、ライト、露出、ISO、シャッター、フォーカス、ホワイトバランス、シーンモード");
         controls.onClick = [this] { if (ctx.openCamera) ctx.openCamera(); };
         refresh();
     }
@@ -2063,24 +2063,24 @@ private:
         const auto s = cam::PhoneCamera::get().getStatus();
         juce::String t;
         bool bad = false;
-        if (! s.supported) { t = "Needs Windows 11 (Windows 10 has no virtual cameras without a driver)."; bad = true; }
-        else if (busy) t = "Waiting for the administrator prompt...";
-        else if (! s.setUp) { t = "Not set up yet: \"Set up\" registers Hydra Camera with Windows (administrator, once)."; bad = prefs().cameraEnabled; }
-        else if (! prefs().cameraEnabled) t = "Off: apps do not see Hydra Camera.";
-        else if (! prefs().netEnabled) { t = "Hydra Link is off (Audio over the network): the picture comes over it."; bad = true; }
+        if (! s.supported) { t = "Windows 11が必要です（Windows 10には、ドライバーなしの仮想カメラがありません）。"; bad = true; }
+        else if (busy) t = "管理者の確認を待っています...";
+        else if (! s.setUp) { t = "まだセットアップされていません。\"セットアップ\" でHydra CameraをWindowsに登録します（管理者、一度だけ）。"; bad = prefs().cameraEnabled; }
+        else if (! prefs().cameraEnabled) t = "オフ: アプリにはHydra Cameraが見えません。";
+        else if (! prefs().netEnabled) { t = "Hydra Linkがオフです（ネットワーク経由のオーディオ）。映像はそれを通って送られます。"; bad = true; }
         else
         {
-            t << (s.cameraOn ? "Hydra Camera is available in your apps." : "Starting Hydra Camera...");
+            t << (s.cameraOn ? "アプリでHydra Cameraを使えます。" : "Hydra Cameraを開始しています...");
             if (s.error.isNotEmpty()) { t << "\n" << s.error; bad = true; }
-            if (s.phones.isEmpty()) t << "\nNo phone offers its camera: switch on the Camera tile in the Hydra Link app.";
-            else if (! s.inUse) t << "\n" << (s.phone.isNotEmpty() ? s.phone : s.phones[0]) << " is ready. Nobody watches: the phone does not send.";
-            else if (! s.receiving) t << "\nAn app shows the camera: waiting for the picture from " << s.phone << "...";
+            if (s.phones.isEmpty()) t << "\nカメラを提供しているスマートフォンがありません。Hydra LinkアプリでCameraタイルをオンにしてください。";
+            else if (! s.inUse) t << "\n" << (s.phone.isNotEmpty() ? s.phone : s.phones[0]) << " の準備ができました。誰も見ていないため、スマートフォンは送信しません。";
+            else if (! s.receiving) t << "\nアプリがカメラを表示しています。次のスマートフォンからの映像を待っています: " << s.phone << "...";
             else
             {
                 t << "\n" << s.phone << ": " << s.width << " x " << s.height << ", " << juce::String (s.fps, 0) << " fps, "
                   << juce::String (s.kbps / 1000.0, 1) << " Mbit/s";
                 if (s.outWidth > 0) t << "  ->  " << s.outWidth << " x " << s.outHeight;
-                if (s.lostFrames > 0) t << ", " << (int) s.lostFrames << " frames lost";
+                if (s.lostFrames > 0) t << ", " << (int) s.lostFrames << " フレーム損失";
             }
         }
         status.setText (t, juce::dontSendNotification);
@@ -2088,12 +2088,12 @@ private:
 
         const bool showSetup = s.supported && ! s.setUp && ! busy;
         const bool showRemove = s.supported && s.setUp && ! prefs().cameraEnabled && ! busy;
-        setup.setButtonText (s.setUpOld ? "Update Hydra Camera (administrator)..." : "Set up Hydra Camera (administrator)...");
+        setup.setButtonText (s.setUpOld ? "Hydra Cameraを更新（管理者）..." : "Hydra Cameraをセットアップ（管理者）...");
         const bool relayout = setup.isVisible() != showSetup || remove.isVisible() != showRemove;
         setup.setVisible (showSetup);
         remove.setVisible (showRemove);
 
-        juce::StringArray items { "Any connected phone" };
+        juce::StringArray items { "接続中の任意のスマートフォン" };
         for (auto& p : s.phones) items.addIfNotAlreadyThere (p);
         if (prefs().cameraPhone.isNotEmpty()) items.addIfNotAlreadyThere (prefs().cameraPhone);
         if (items != phoneItems)
@@ -2131,7 +2131,7 @@ private:
             {
                 g.setColour (juce::Colours::white.withAlpha (0.45f));
                 g.setFont (theme::font (13.0f));
-                g.drawText ("No picture", getLocalBounds(), juce::Justification::centred);
+                g.drawText ("映像がありません", getLocalBounds(), juce::Justification::centred);
             }
         }
     };
@@ -2139,7 +2139,7 @@ private:
     UiContext& ctx;
     Heading camH, phoneH;
     juce::ToggleButton enabled, preview;
-    juce::Label status, phoneL { {}, "Phone" };
+    juce::Label status, phoneL { {}, "スマートフォン" };
     juce::ComboBox phone;
     juce::TextButton setup, remove, controls;
     juce::StringArray phoneItems;
@@ -2179,7 +2179,7 @@ public:
     }
 
 private:
-    Segments segments { { "Audio over the network", "Phone & Tablet", "Phone camera (beta)" } };
+    Segments segments { { "ネットワーク経由のオーディオ", "スマートフォンとタブレット", "スマートフォンカメラ（ベータ版）" } };
     NetworkTab link;
     RemoteTab remote;
     CameraTab camera;
@@ -2215,7 +2215,7 @@ public:
         g.fillRect (getWidth() - 1, 0, 1, getHeight());
         g.setColour (theme::text);
         g.setFont (theme::font (19.0f, true));
-        g.drawText ("Settings", juce::Rectangle<int> (22, 18, getWidth() - 30, 30), juce::Justification::centredLeft);
+        g.drawText ("設定", juce::Rectangle<int> (22, 18, getWidth() - 30, 30), juce::Justification::centredLeft);
         for (int i = 0; i < (int) owner.pages.size(); ++i)
         {
             const auto& p = owner.pages[(size_t) i];
@@ -2279,21 +2279,21 @@ SettingsPanel::SettingsPanel (UiContext& c) : ctx (c)
         pages.push_back (std::move (p));
     };
     // Same order as SettingsPanel::Tab. The audio engine always comes first.
-    add ("Audio", "Audio Engine", "The master device (the clock of the mixer), other devices, monitoring",
+    add ("オーディオ", "オーディオエンジン", "マスターデバイス（ミキサーのクロック）、その他のデバイス、モニタリング",
          [this] { return new AudioTab (ctx, [this] { if (onEngineChanged) onEngineChanged(); }); });
-    add ("Audio", "Virtual Cables", "Cables that bring apps into Hydra and send Hydra's outputs to apps",
+    add ("オーディオ", "仮想ケーブル", "アプリをHydraに取り込み、Hydraの出力をアプリへ送るケーブル",
          [this] { return new CablesTab (ctx, [this] { if (onEngineChanged) onEngineChanged(); }); });
-    add ("Audio", "Plugins", "VST3 plugins for the effect chains",
+    add ("オーディオ", "プラグイン", "エフェクトチェーン用のVST3プラグイン",
          [this] { return new PluginTab (ctx); });
-    add ("Connections", "Network", "Audio between computers (Hydra Link) and control from phones and tablets",
+    add ("接続", "ネットワーク", "コンピューター間のオーディオ（Hydra Link）と、スマートフォンやタブレットからの操作",
          [this] { return new NetworkPage (ctx); });
-    add ("Connections", "MIDI", "Controllers, motor faders and LEDs",
+    add ("接続", "MIDI", "コントローラー、モーターフェーダー、LED",
          [this] { return new MidiTab (ctx); });
-    add ("Application", "General", "Startup, system tray, updates",
+    add ("アプリケーション", "一般", "起動、システムトレイ、アップデート",
          [this] { return new GeneralTab (ctx); });
-    add ("Application", "Display", "Size, theme and how the channels are laid out",
+    add ("アプリケーション", "表示", "サイズ、テーマ、チャンネルの配置方法",
          [this] { return new DisplayTab (ctx); });
-    add ("Application", "Backup & Transfer", "Export and import all settings, automatic backups, Voicemeeter import",
+    add ("アプリケーション", "バックアップと移行", "すべての設定のエクスポートとインポート、自動バックアップ、Voicemeeterインポート",
          [this] { return new BackupTab (ctx, [this] { if (onSessionReplaced) onSessionReplaced(); },
                                          [this] { if (onEngineChanged) onEngineChanged(); }); });
     nav = std::make_unique<Nav> (*this);
@@ -2363,10 +2363,10 @@ struct MidiMapPanel::Row : juce::Component
         addAndMakeVisible (remove);
         for (int i = 0; i < MidiMapping::kNumModes; ++i)
             mode.addItem (MidiMapping::modeName ((MidiMapping::Mode) i), i + 1);
-        mode.setTooltip ("Toggle: each press switches. Momentary: on while held. Toggle + Momentary: a tap switches, "
-                         "holding switches back when you let go");
+        mode.setTooltip ("トグル: 押すたびに切り替わります。モーメンタリー: 押している間だけオン。トグル + モーメンタリー: タップで切り替わり、"
+                         "長押しして離すと元に戻ります");
         mode.onChange = [this] { owner.ctx.midi.setMappingMode (row, (MidiMapping::Mode) (mode.getSelectedId() - 1)); };
-        invert.setButtonText ("Invert");
+        invert.setButtonText ("反転");
         invert.onClick = [this] { owner.ctx.midi.setMappingInvert (row, invert.getToggleState()); };
         remove.onClick = [this] { auto& o2 = owner; const int r = row; juce::MessageManager::callAsync ([&o2, r] { o2.ctx.midi.removeMapping (r); }); };
 
@@ -2378,7 +2378,7 @@ struct MidiMapPanel::Row : juce::Component
             l->setFont (theme::font (12.5f));
             l->setColour (juce::Label::backgroundColourId, theme::bg);
             l->setColour (juce::Label::outlineColourId, theme::outline);
-            l->setTooltip ("MIDI range: type a value (e.g. 0 or -inf) - the hardware control sweeps only this range");
+            l->setTooltip ("MIDIレンジ: 値を入力してください（例: 0や-inf）。ハードウェアコントロールはこの範囲だけを動きます");
         }
         minLabel.onTextChange = [this] { applyRange (minLabel.getText(), true); };
         maxLabel.onTextChange = [this] { applyRange (maxLabel.getText(), false); };
@@ -2460,7 +2460,7 @@ struct MidiMapPanel::Row : juce::Component
     juce::String paramName, source;
     juce::ComboBox mode;
     juce::ToggleButton invert;
-    juce::TextButton remove { "Remove" };
+    juce::TextButton remove { "削除" };
 };
 
 MidiMapPanel::MidiMapPanel (UiContext& c) : ctx (c)
@@ -2472,8 +2472,8 @@ MidiMapPanel::MidiMapPanel (UiContext& c) : ctx (c)
     addAndMakeVisible (learnButton);
     addAndMakeVisible (clearButton);
     addAndMakeVisible (hint);
-    hint.setText ("MIDI mapping\nRight-click any control -> MIDI Learn / MIDI Range, or use Learn Mode.\n\n"
-                  "Click a range value in the table to type it (e.g. 0 or -inf).");
+    hint.setText ("MIDIマッピング\n任意のコントロールを右クリック -> MIDIラーン / MIDIレンジ、またはラーンモードを使ってください。\n\n"
+                  "表のレンジ値をクリックして入力してください（例: 0や-inf）。");
     learnButton.setClickingTogglesState (true);
     learnButton.onClick = [this]
     {
@@ -2484,8 +2484,8 @@ MidiMapPanel::MidiMapPanel (UiContext& c) : ctx (c)
     clearButton.onClick = [this]
     {
         juce::Component::SafePointer<MidiMapPanel> safe (this);
-        dialog::confirm (this, dialog::Kind::danger, "Clear all MIDI mappings?",
-                         "Every MIDI assignment is removed. Keyboard shortcuts stay.", "Remove all",
+        dialog::confirm (this, dialog::Kind::danger, "すべてのMIDIマッピングを消去しますか?",
+                         "すべてのMIDI割り当てが削除されます。キーボードショートカットは残ります。", "すべて削除",
                          [safe] { if (safe != nullptr) safe->ctx.midi.clearAll(); });
     };
     startTimerHz (5);
