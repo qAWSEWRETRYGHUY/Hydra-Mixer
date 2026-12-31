@@ -68,6 +68,7 @@ private:
     void unregisterAll();
     void onGlobalHotkey (int id);
     void onMouseButton (const juce::KeyPress& key);
+    void onSpecialKey (int vk);   // Scroll Lock / Pause, via the keyboard hook
     void updateMouseHook();
 
     struct Window;
@@ -78,5 +79,7 @@ private:
     std::function<void (const juce::KeyPress&)> mouseCapture;
     struct MouseHook;
     std::unique_ptr<MouseHook> mouseHook;   // only while a mouse binding exists
+    struct KeyboardHook;
+    std::unique_ptr<KeyboardHook> keyboardHook;   // only while capturing or a Scroll Lock / Pause binding exists
 };
 } // namespace hydra
