@@ -15,6 +15,10 @@
 #include <random>
 
 #include <windows.h>
+#include <tlhelp32.h>
+#include <algorithm>
+#include <map>
+#include <vector>
 
 namespace hydra
 {
@@ -29,6 +33,61 @@ static void tuneProcessForAudio()
     state.ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED | PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION;
     state.StateMask = 0;
     SetProcessInformation (GetCurrentProcess(), ProcessPowerThrottling, &state, sizeof (state));
+}
+
+
+/** Diagnostic (fix4): per-thread CPU log to Desktop\hydra-cpu-diag.log, every 5 s. */
+static void cpuDiagTick()
+{
+    static std::map<DWORD, uint64_t> prev;
+    static double prevMs = 0;
+    const double nowMs = juce::Time::getMillisecondCounterHiRes();
+    std::map<DWORD, uint64_t> cur;
+    struct Row { DWORD tid; double pct; int prio; juce::String name; };
+    std::vector<Row> rows;
+    HANDLE snap = CreateToolhelp32Snapshot (TH32CS_SNAPTHREAD, 0);
+    if (snap == INVALID_HANDLE_VALUE) return;
+    THREADENTRY32 te {}; te.dwSize = sizeof (te);
+    const DWORD pid = GetCurrentProcessId();
+    for (BOOL ok = Thread32First (snap, &te); ok; ok = Thread32Next (snap, &te))
+    {
+        if (te.th32OwnerProcessID != pid) continue;
+        HANDLE h = OpenThread (THREAD_QUERY_LIMITED_INFORMATION, FALSE, te.th32ThreadID);
+        if (h == nullptr) continue;
+        FILETIME c, e, k, u;
+        if (GetThreadTimes (h, &c, &e, &k, &u))
+        {
+            auto ft = [] (const FILETIME& f) { return ((uint64_t) f.dwHighDateTime << 32) | f.dwLowDateTime; };
+            const uint64_t total = ft (k) + ft (u);   // 100 ns units
+            cur[te.th32ThreadID] = total;
+            if (prevMs > 0 && prev.count (te.th32ThreadID))
+            {
+                const double pct = (double) (total - prev[te.th32ThreadID]) / 10000.0 / (nowMs - prevMs) * 100.0;
+                if (pct > 0.05)
+                {
+                    juce::String name;
+                    PWSTR desc = nullptr;
+                    if (SUCCEEDED (GetThreadDescription (h, &desc)) && desc != nullptr)
+                    { name = juce::String (desc); LocalFree (desc); }
+                    rows.push_back ({ te.th32ThreadID, pct, GetThreadPriority (h), name });
+                }
+            }
+        }
+        CloseHandle (h);
+    }
+    CloseHandle (snap);
+    if (prevMs > 0)
+    {
+        std::sort (rows.begin(), rows.end(), [] (const Row& a, const Row& b) { return a.pct > b.pct; });
+        juce::String out = juce::Time::getCurrentTime().toString (true, true) + " threads=" + juce::String ((int) cur.size()) + "\n";
+        for (auto& r : rows)
+            out << "  tid " << (int) r.tid << "  " << juce::String (r.pct, 2) << "% of one core  prio " << r.prio
+                << (r.name.isNotEmpty() ? "  " + r.name : juce::String()) << "\n";
+        auto log = juce::File::getSpecialLocation (juce::File::userDesktopDirectory).getChildFile ("hydra-cpu-diag.log");
+        log.appendText (out);
+    }
+    prev = std::move (cur);
+    prevMs = nowMs;
 }
 
 /** Main window with a title bar drawn in the app style (theme::LookAndFeel). Snap, resize and the
@@ -790,6 +849,7 @@ private:
 
     void timerCallback() override
     {
+        { static int diagTicks = 0; if (++diagTicks >= 5) { diagTicks = 0; cpuDiagTick(); } }
         if (install::quitRequested())   // the installer replaces this exe
         {
             logLine ("quitting: the installer asked");
