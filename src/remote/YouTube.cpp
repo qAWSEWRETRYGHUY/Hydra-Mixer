@@ -894,6 +894,10 @@ struct YouTube::Impl
                 startBrowser (now);
             if (proc == nullptr || ! alive.load())
             {
+                // No page to send the target to: mark it sent, or the wait predicate
+                // above stays true forever and this thread spins at 100% of a core.
+                // setUp() resets targetSent when a browser actually starts.
+                { std::lock_guard<std::mutex> l (lock); targetSent = targetVersion; }
                 for (auto& j : jobs) j.done (obj ({ { "ok", false }, { "err", status.signingIn ? "signing in on the PC" : "YouTube is not running in Hydra" } }));
                 continue;
             }
