@@ -16,6 +16,7 @@
 
 #include <windows.h>
 #include <tlhelp32.h>
+#include <psapi.h>
 #include <algorithm>
 #include <map>
 #include <vector>
@@ -83,6 +84,34 @@ static void cpuDiagTick()
         for (auto& r : rows)
             out << "  tid " << (int) r.tid << "  " << juce::String (r.pct, 2) << "% of one core  prio " << r.prio
                 << (r.name.isNotEmpty() ? "  " + r.name : juce::String()) << "\n";
+        if (! rows.empty() && rows[0].pct > 20.0)
+        {
+            // Where is the hot thread executing? Sample its instruction pointer a few times.
+            if (HANDLE h = OpenThread (THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, rows[0].tid))
+            {
+                for (int i = 0; i < 5; ++i)
+                {
+                    if (SuspendThread (h) != (DWORD) -1)
+                    {
+                        CONTEXT ctx {}; ctx.ContextFlags = CONTEXT_CONTROL;
+                        if (GetThreadContext (h, &ctx))
+                        {
+                            HMODULE mod = nullptr;
+                            wchar_t path[MAX_PATH] {};
+                            if (GetModuleHandleExW (GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                                                    (LPCWSTR) ctx.Rip, &mod) && mod != nullptr)
+                                GetModuleFileNameW (mod, path, MAX_PATH);
+                            out << "  sample rip=" << juce::String::toHexString ((juce::int64) ctx.Rip)
+                                << " module=" << juce::String (path)
+                                << " offset=" << juce::String::toHexString ((juce::int64) (ctx.Rip - (DWORD64) mod)) << "\n";
+                        }
+                        ResumeThread (h);
+                    }
+                    Sleep (30);
+                }
+                CloseHandle (h);
+            }
+        }
         auto log = juce::File::getSpecialLocation (juce::File::userDesktopDirectory).getChildFile ("hydra-cpu-diag.log");
         log.appendText (out);
     }
